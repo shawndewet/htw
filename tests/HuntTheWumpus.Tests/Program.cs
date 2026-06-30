@@ -13,6 +13,9 @@ tests.StableTurnDeduplicatesAndOrdersAdjacentHazardWarnings();
 tests.ActionPromptRejectsInvalidCommandsBeforeAcceptingMove();
 tests.MovePromptRejectsInvalidDestinationsBeforeMoving();
 tests.MovingIntoPitEndsWithPitLoss();
+tests.MovingIntoBatRoomDropsPlayerInStableRoom();
+tests.BatTransportIntoPitEndsWithPitLoss();
+tests.BatTransportCanLoopThroughBatRoomsUntilStable();
 
 Console.WriteLine("All tests passed.");
 
@@ -251,6 +254,75 @@ internal sealed class TextSessionTracerTests
             transcript);
     }
 
+    public void MovingIntoBatRoomDropsPlayerInStableRoom()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [2, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(4));
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateMovePromptTranscript() +
+            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            CreateStableTurnTranscript(room: 4, tunnels: [3, 5, 14]),
+            transcript);
+    }
+
+    public void BatTransportIntoPitEndsWithPitLoss()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [2, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(6));
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateMovePromptTranscript() +
+            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            "YYYIIIIEEEE . . . FELL IN PIT" + Environment.NewLine +
+            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            transcript);
+        AssertDoesNotContain("YOU ARE IN ROOM 6", transcript);
+    }
+
+    public void BatTransportCanLoopThroughBatRoomsUntilStable()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [2, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(2, 9, 4));
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateMovePromptTranscript() +
+            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            CreateStableTurnTranscript(room: 4, tunnels: [3, 5, 14]),
+            transcript);
+        AssertDoesNotContain("YOU ARE IN ROOM 2", transcript);
+        AssertDoesNotContain("YOU ARE IN ROOM 9", transcript);
+    }
+
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()
     {
         return new InitialPlacement(
@@ -395,5 +467,28 @@ internal sealed class RecordingMessageCatalog(string renderedPromptToReturn) : I
     {
         LastRenderedView = playerView;
         return renderedPromptToReturn;
+    }
+}
+
+internal sealed class FixedRoomRandom(params int[] rooms) : Random
+{
+    private readonly Queue<int> _rooms = new(rooms);
+
+    public override int Next(int minValue, int maxValue)
+    {
+        if (_rooms.Count == 0)
+        {
+            throw new InvalidOperationException("No scripted random rooms remain.");
+        }
+
+        var room = _rooms.Dequeue();
+
+        if (room < minValue || room >= maxValue)
+        {
+            throw new InvalidOperationException(
+                $"Scripted room {room} is outside expected range [{minValue}, {maxValue}).");
+        }
+
+        return room;
     }
 }

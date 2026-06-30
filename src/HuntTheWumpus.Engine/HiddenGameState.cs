@@ -48,14 +48,46 @@ internal sealed record HiddenGameState(
         return this with { PlayerRoom = destinationRoom };
     }
 
-    public PlayerView CreateArrivalPlayerView()
+    public ArrivalResult ResolveArrival(Random random)
     {
-        if (PitRooms.Contains(PlayerRoom))
-        {
-            return PlayerView.TerminalOutcome(TerminalOutcomeReason.FallenInPit);
-        }
+        ArgumentNullException.ThrowIfNull(random);
 
-        return CreateStableTurnPlayerView();
+        var currentState = this;
+        var turnEvents = new List<TurnEvent>();
+
+        while (true)
+        {
+            if (currentState.PitRooms.Contains(currentState.PlayerRoom))
+            {
+                return new ArrivalResult(
+                    currentState,
+                    PlayerView.TerminalOutcome(TerminalOutcomeReason.FallenInPit, turnEvents));
+            }
+
+            if (currentState.BatRooms.Contains(currentState.PlayerRoom))
+            {
+                turnEvents.Add(TurnEvent.BatSnatch);
+                currentState = currentState with { PlayerRoom = random.Next(1, 21) };
+                continue;
+            }
+
+            return new ArrivalResult(
+                currentState,
+                currentState.CreateStableTurnPlayerView(turnEvents));
+        }
+    }
+
+    private PlayerView CreateStableTurnPlayerView(IEnumerable<TurnEvent> turnEvents)
+    {
+        var tunnels = OriginalCave.TunnelsFrom(PlayerRoom);
+        var warnings = CreateWarnings(tunnels);
+
+        return PlayerView.StableTurn(
+            warnings,
+            PlayerRoom,
+            tunnels,
+            ArrowsRemaining,
+            turnEvents);
     }
 
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)
@@ -80,3 +112,5 @@ internal sealed record HiddenGameState(
         return warnings;
     }
 }
+
+internal sealed record ArrivalResult(HiddenGameState State, PlayerView PlayerView);

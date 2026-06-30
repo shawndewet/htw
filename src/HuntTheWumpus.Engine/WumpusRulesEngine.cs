@@ -2,21 +2,30 @@ namespace HuntTheWumpus.Engine;
 
 public sealed class WumpusRulesEngine : IWumpusRulesEngine
 {
+    private readonly Random _random;
     private HiddenGameState _state;
 
-    private WumpusRulesEngine(HiddenGameState state)
+    private WumpusRulesEngine(HiddenGameState state, Random random)
     {
         _state = state;
+        _random = random;
     }
 
     public static WumpusRulesEngine CreateNew()
     {
-        return new WumpusRulesEngine(HiddenGameState.CreateInitialState());
+        return new WumpusRulesEngine(HiddenGameState.CreateInitialState(), Random.Shared);
     }
 
     public static WumpusRulesEngine CreateFromInitialPlacement(InitialPlacement placement)
     {
-        return new WumpusRulesEngine(HiddenGameState.FromInitialPlacement(placement));
+        return CreateFromInitialPlacement(placement, Random.Shared);
+    }
+
+    public static WumpusRulesEngine CreateFromInitialPlacement(InitialPlacement placement, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+
+        return new WumpusRulesEngine(HiddenGameState.FromInitialPlacement(placement), random);
     }
 
     public PlayerView Start()
@@ -41,7 +50,9 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
         }
 
         _state = _state.MoveTo(destinationRoom);
+        var arrivalResult = _state.ResolveArrival(_random);
+        _state = arrivalResult.State;
 
-        return _state.CreateArrivalPlayerView();
+        return arrivalResult.PlayerView;
     }
 }
