@@ -5,8 +5,11 @@ var tests = new TextSessionTracerTests();
 tests.StartupPromptIsObservableThroughScriptedSession();
 tests.TextHostUsesRulesEnginePlayerViewAndMessageCatalog();
 tests.OriginalCaveUsesCanonicalRoomGraph();
+tests.OriginalCavePreservesEveryCanonicalTunnelList();
 tests.InitialPlacementRequiresSixDistinctRooms();
+tests.InitialPlacementAllowsHazardsAdjacentToPlayer();
 tests.StableTurnRendersOriginalCaveViewAfterStartupChoice();
+tests.StableTurnDeduplicatesAndOrdersAdjacentHazardWarnings();
 
 Console.WriteLine("All tests passed.");
 
@@ -81,6 +84,38 @@ internal sealed class TextSessionTracerTests
         }
     }
 
+    public void OriginalCavePreservesEveryCanonicalTunnelList()
+    {
+        var expectedTunnels = new Dictionary<int, int[]>
+        {
+            [1] = [2, 5, 8],
+            [2] = [1, 3, 10],
+            [3] = [2, 4, 12],
+            [4] = [3, 5, 14],
+            [5] = [1, 4, 6],
+            [6] = [5, 7, 15],
+            [7] = [6, 8, 17],
+            [8] = [1, 7, 9],
+            [9] = [8, 10, 18],
+            [10] = [2, 9, 11],
+            [11] = [10, 12, 19],
+            [12] = [3, 11, 13],
+            [13] = [12, 14, 20],
+            [14] = [4, 13, 15],
+            [15] = [6, 14, 16],
+            [16] = [15, 17, 20],
+            [17] = [7, 16, 18],
+            [18] = [9, 17, 19],
+            [19] = [11, 18, 20],
+            [20] = [13, 16, 19]
+        };
+
+        foreach (var (room, tunnels) in expectedTunnels)
+        {
+            AssertSequenceEqual(tunnels, OriginalCave.TunnelsFrom(room));
+        }
+    }
+
     public void InitialPlacementRequiresSixDistinctRooms()
     {
         var placement = new InitialPlacement(
@@ -102,6 +137,20 @@ internal sealed class TextSessionTracerTests
                 BatRooms: [5, 1]));
     }
 
+    public void InitialPlacementAllowsHazardsAdjacentToPlayer()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [5, 8],
+            BatRooms: [3, 4]);
+
+        AssertEqual(1, placement.PlayerRoom);
+        AssertEqual(2, placement.WumpusRoom);
+        AssertSequenceEqual([5, 8], placement.PitRooms);
+        AssertSequenceEqual([3, 4], placement.BatRooms);
+    }
+
     public void StableTurnRendersOriginalCaveViewAfterStartupChoice()
     {
         var placement = new InitialPlacement(
@@ -119,6 +168,31 @@ internal sealed class TextSessionTracerTests
         {
             AssertDoesNotContain(hiddenStateLabel, transcript);
         }
+    }
+
+    public void StableTurnDeduplicatesAndOrdersAdjacentHazardWarnings()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [5, 8],
+            BatRooms: [3, 4]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+
+        var transcript = ScriptedTextSession.Run($"N{Environment.NewLine}", engine, MessageCatalog.Default);
+        var stableTurnTranscript = transcript[StartupInstructionsPrompt.Length..];
+
+        AssertEqual(
+            string.Join(
+                Environment.NewLine,
+                "I SMELL A WUMPUS",
+                "I FEEL A DRAFT",
+                "YOU ARE IN ROOM 1",
+                "TUNNELS LEAD TO 2 5 8",
+                "ARROWS: 5",
+                "SHOOT OR MOVE (S-M)?",
+                string.Empty),
+            stableTurnTranscript);
     }
 
     private static void AssertEqual<T>(T expected, T actual)
