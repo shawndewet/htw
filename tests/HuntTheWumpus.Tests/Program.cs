@@ -22,6 +22,7 @@ tests.BatTransportIntoWumpusRoomLosesWhenWumpusStaysPut();
 tests.ShootingArrowThroughWumpusRoomWinsImmediately();
 tests.ShotPromptRejectsInvalidLengthAndRoomInputsBeforeFiring();
 tests.ArrowCanHitPlayerOnlyAfterLaunch();
+tests.SelfShotShortCircuitsBeforeLaterWumpusHit();
 tests.InvalidArrowSegmentCanRandomlyBacktrackIntoPlayer();
 tests.LowercaseShootAndRepeatedRoomsAreAccepted();
 tests.NonTerminalArrowDeviationRemainsHidden();
@@ -467,6 +468,30 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             WumpusKillCause + Environment.NewLine,
+            transcript);
+    }
+
+    public void SelfShotShortCircuitsBeforeLaterWumpusHit()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 3,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(Environment.NewLine, ["N", "S", "3", "2", "1", "3"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            SelfShotCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
             transcript);
     }
 
