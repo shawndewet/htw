@@ -64,31 +64,18 @@ public static class WumpusConsoleHost
 
             output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
 
-            while (true)
+            if (!TryReadMoveDestination(
+                input,
+                output,
+                messageCatalog,
+                playerView,
+                out var destinationRoom))
             {
-                var destinationInput = input.ReadLine();
-
-                if (destinationInput is null)
-                {
-                    return;
-                }
-
-                if (!TryParseMoveDestination(destinationInput, playerView, out var destinationRoom))
-                {
-                    output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
-                    continue;
-                }
-
-                playerView = engine.MoveTo(destinationRoom);
-                output.Write(messageCatalog.Render(playerView));
-
-                if (playerView.Prompt == PlayerPrompt.TerminalOutcome)
-                {
-                    return;
-                }
-
-                break;
+                return;
             }
+
+            playerView = engine.MoveTo(destinationRoom);
+            output.Write(messageCatalog.Render(playerView));
         }
     }
 
@@ -113,6 +100,33 @@ public static class WumpusConsoleHost
     private static bool IsMoveAction(string input)
     {
         return input.Equals("M", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryReadMoveDestination(
+        TextReader input,
+        TextWriter output,
+        IMessageCatalog messageCatalog,
+        PlayerView playerView,
+        out int destinationRoom)
+    {
+        destinationRoom = 0;
+
+        while (true)
+        {
+            var destinationInput = input.ReadLine();
+
+            if (destinationInput is null)
+            {
+                return false;
+            }
+
+            if (TryParseMoveDestination(destinationInput, playerView, out destinationRoom))
+            {
+                return true;
+            }
+
+            output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
+        }
     }
 
     private static bool TryParseMoveDestination(string input, PlayerView playerView, out int destinationRoom)
