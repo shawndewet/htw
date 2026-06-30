@@ -22,6 +22,7 @@ Console.WriteLine("All tests passed.");
 internal sealed class TextSessionTracerTests
 {
     private const string StartupInstructionsPrompt = "INSTRUCTIONS (Y-N)?";
+    private const string BatSnatchEvent = "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!";
 
     private static readonly IReadOnlyDictionary<int, int[]> CanonicalTunnelsByRoom = new Dictionary<int, int[]>
     {
@@ -256,12 +257,9 @@ internal sealed class TextSessionTracerTests
 
     public void MovingIntoBatRoomDropsPlayerInStableRoom()
     {
-        var placement = new InitialPlacement(
-            PlayerRoom: 1,
-            WumpusRoom: 20,
-            PitRooms: [6, 7],
-            BatRooms: [2, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(4));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(
+            CreatePlacementWithAdjacentBatRoom(),
+            new FixedRoomRandom(4));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -270,19 +268,16 @@ internal sealed class TextSessionTracerTests
             StartupInstructionsPrompt +
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
             CreateMovePromptTranscript() +
-            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            BatSnatchEvent + Environment.NewLine +
             CreateStableTurnTranscript(room: 4, tunnels: [3, 5, 14]),
             transcript);
     }
 
     public void BatTransportIntoPitEndsWithPitLoss()
     {
-        var placement = new InitialPlacement(
-            PlayerRoom: 1,
-            WumpusRoom: 20,
-            PitRooms: [6, 7],
-            BatRooms: [2, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(6));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(
+            CreatePlacementWithAdjacentBatRoom(),
+            new FixedRoomRandom(6));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -291,7 +286,7 @@ internal sealed class TextSessionTracerTests
             StartupInstructionsPrompt +
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
             CreateMovePromptTranscript() +
-            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            BatSnatchEvent + Environment.NewLine +
             "YYYIIIIEEEE . . . FELL IN PIT" + Environment.NewLine +
             "HA HA HA - YOU LOSE!" + Environment.NewLine,
             transcript);
@@ -300,12 +295,9 @@ internal sealed class TextSessionTracerTests
 
     public void BatTransportCanLoopThroughBatRoomsUntilStable()
     {
-        var placement = new InitialPlacement(
-            PlayerRoom: 1,
-            WumpusRoom: 20,
-            PitRooms: [6, 7],
-            BatRooms: [2, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(2, 9, 4));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(
+            CreatePlacementWithAdjacentBatRoom(),
+            new FixedRoomRandom(2, 9, 4));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -314,9 +306,9 @@ internal sealed class TextSessionTracerTests
             StartupInstructionsPrompt +
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
             CreateMovePromptTranscript() +
-            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
-            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
-            "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!" + Environment.NewLine +
+            BatSnatchEvent + Environment.NewLine +
+            BatSnatchEvent + Environment.NewLine +
+            BatSnatchEvent + Environment.NewLine +
             CreateStableTurnTranscript(room: 4, tunnels: [3, 5, 14]),
             transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 2", transcript);
@@ -330,6 +322,15 @@ internal sealed class TextSessionTracerTests
             WumpusRoom: 2,
             PitRooms: [5, 8],
             BatRooms: [3, 4]);
+    }
+
+    private static InitialPlacement CreatePlacementWithAdjacentBatRoom()
+    {
+        return new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [2, 9]);
     }
 
     private static string CreateStableTurnTranscript(params string[] warnings)

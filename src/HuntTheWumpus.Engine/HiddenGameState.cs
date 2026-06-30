@@ -31,7 +31,7 @@ internal sealed record HiddenGameState(
         return PlayerView.StartupInstructionsChoice();
     }
 
-    public PlayerView CreateStableTurnPlayerView()
+    public PlayerView CreateStableTurnPlayerView(IEnumerable<TurnEvent>? turnEvents = null)
     {
         var tunnels = OriginalCave.TunnelsFrom(PlayerRoom);
         var warnings = CreateWarnings(tunnels);
@@ -40,7 +40,8 @@ internal sealed record HiddenGameState(
             warnings,
             PlayerRoom,
             tunnels,
-            ArrowsRemaining);
+            ArrowsRemaining,
+            turnEvents);
     }
 
     public HiddenGameState MoveTo(int destinationRoom)
@@ -75,19 +76,6 @@ internal sealed record HiddenGameState(
                 currentState,
                 currentState.CreateStableTurnPlayerView(turnEvents));
         }
-    }
-
-    private PlayerView CreateStableTurnPlayerView(IEnumerable<TurnEvent> turnEvents)
-    {
-        var tunnels = OriginalCave.TunnelsFrom(PlayerRoom);
-        var warnings = CreateWarnings(tunnels);
-
-        return PlayerView.StableTurn(
-            warnings,
-            PlayerRoom,
-            tunnels,
-            ArrowsRemaining,
-            turnEvents);
     }
 
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)
