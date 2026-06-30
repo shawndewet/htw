@@ -5,7 +5,8 @@ internal sealed record HiddenGameState(
     int WumpusRoom,
     IReadOnlyList<int> PitRooms,
     IReadOnlyList<int> BatRooms,
-    int ArrowsRemaining)
+    int ArrowsRemaining,
+    TerminalOutcomeReason? TerminalReason = null)
 {
     private const int StartingArrowCount = 5;
     private const int MinimumArrowPathLength = 1;
@@ -13,7 +14,14 @@ internal sealed record HiddenGameState(
 
     public static HiddenGameState CreateInitialState()
     {
-        return FromInitialPlacement(InitialPlacement.CreateRandom(Random.Shared));
+        return CreateInitialState(Random.Shared);
+    }
+
+    public static HiddenGameState CreateInitialState(Random random)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+
+        return FromInitialPlacement(InitialPlacement.CreateRandom(random));
     }
 
     public static HiddenGameState FromInitialPlacement(InitialPlacement placement)
@@ -26,6 +34,65 @@ internal sealed record HiddenGameState(
             placement.PitRooms,
             placement.BatRooms,
             StartingArrowCount);
+    }
+
+    public void ThrowIfCommandAgainstTerminalGame()
+    {
+        if (TerminalReason is not null)
+        {
+            throw new InvalidOperationException("Cannot accept commands after the game has reached a terminal outcome.");
+        }
+    }
+
+    public void ThrowIfInvariantViolation()
+    {
+        var violations = new List<string>();
+        var pitRooms = PitRooms.ToArray();
+        var batRooms = BatRooms.ToArray();
+        var allRooms = new[] { PlayerRoom, WumpusRoom }.Concat(pitRooms).Concat(batRooms);
+
+        if (allRooms.Any(room => !OriginalCave.ContainsRoom(room)))
+        {
+            violations.Add("all room numbers must be 1 through 20");
+        }
+
+        if (pitRooms.Length != 2)
+        {
+            violations.Add("there must be exactly two pit rooms");
+        }
+
+        if (batRooms.Length != 2)
+        {
+            violations.Add("there must be exactly two bat rooms");
+        }
+
+        if (pitRooms.Distinct().Count() != pitRooms.Length ||
+            batRooms.Distinct().Count() != batRooms.Length ||
+            pitRooms.Intersect(batRooms).Any())
+        {
+            violations.Add("static hazard rooms must not overlap");
+        }
+
+        if (TerminalReason is null && PlayerRoom == WumpusRoom)
+        {
+            violations.Add("live player and Wumpus rooms must not overlap");
+        }
+
+        if (TerminalReason is null && ArrowsRemaining <= 0)
+        {
+            violations.Add("live games must have at least one arrow");
+        }
+
+        if (ArrowsRemaining is < 0 or > StartingArrowCount)
+        {
+            violations.Add($"arrow count must be between 0 and {StartingArrowCount}");
+        }
+
+        if (violations.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Hidden game state invariant violation: {string.Join("; ", violations)}.");
+        }
     }
 
     public PlayerView CreateStartupPlayerView()
@@ -56,8 +123,7 @@ internal sealed record HiddenGameState(
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(random);
 
-        if (path.Count is < MinimumArrowPathLength or > MaximumArrowPathLength ||
-            path.Any(room => !OriginalCave.ContainsRoom(room)))
+        if (!IsAcceptedArrowPath(path))
         {
             return CreateStableArrowResult();
         }
@@ -83,6 +149,14 @@ internal sealed record HiddenGameState(
         }
 
         return ResolveMissedArrow(random);
+    }
+
+    public static bool IsAcceptedArrowPath(IReadOnlyList<int> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        return path.Count is >= MinimumArrowPathLength and <= MaximumArrowPathLength &&
+            path.All(OriginalCave.ContainsRoom);
     }
 
     public ArrivalResult ResolveArrival(Random random)
@@ -157,8 +231,10 @@ internal sealed record HiddenGameState(
         TerminalOutcomeReason reason,
         IEnumerable<TurnEvent> turnEvents)
     {
+        var terminalState = this with { TerminalReason = reason };
+
         return new ArrivalResult(
-            this,
+            terminalState,
             PlayerView.TerminalOutcome(reason, turnEvents));
     }
 
@@ -169,8 +245,10 @@ internal sealed record HiddenGameState(
 
     private ArrivalResult CreateTerminalArrowResult(TerminalOutcomeReason reason)
     {
+        var terminalState = this with { TerminalReason = reason };
+
         return new ArrivalResult(
-            this,
+            terminalState,
             PlayerView.TerminalOutcome(reason));
     }
 

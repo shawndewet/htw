@@ -8,6 +8,12 @@ tests.OriginalCaveUsesCanonicalRoomGraph();
 tests.OriginalCavePreservesEveryCanonicalTunnelList();
 tests.InitialPlacementRequiresSixDistinctRooms();
 tests.InitialPlacementAllowsHazardsAdjacentToPlayer();
+tests.PublicConstructionDeterministicSetupAndInspectionHelpers();
+tests.DeveloperBuildersCreateExplicitValidAndUncheckedStates();
+tests.InvariantChecksCatchDefensiveStateFailures();
+tests.InvariantChecksRunAfterAcceptedCommands();
+tests.CommandsAgainstTerminalGamesThrow();
+tests.InvalidCommandsStillReturnStructuredResults();
 tests.StableTurnRendersOriginalCaveViewAfterStartupChoice();
 tests.StableTurnDeduplicatesAndOrdersAdjacentHazardWarnings();
 tests.ActionPromptRejectsInvalidCommandsBeforeAcceptingMove();
@@ -166,6 +172,126 @@ internal sealed class TextSessionTracerTests
         AssertEqual(2, placement.WumpusRoom);
         AssertSequenceEqual([5, 8], placement.PitRooms);
         AssertSequenceEqual([3, 4], placement.BatRooms);
+    }
+
+    public void PublicConstructionDeterministicSetupAndInspectionHelpers()
+    {
+        var engine = WumpusRulesEngine.CreateNew(
+            new ScriptedRandom(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20));
+
+        var hiddenState = WumpusRulesEngineTestHarness.InspectHiddenState(engine);
+
+        AssertEqual(1, hiddenState.PlayerRoom);
+        AssertEqual(2, hiddenState.WumpusRoom);
+        AssertSequenceEqual([3, 4], hiddenState.PitRooms);
+        AssertSequenceEqual([5, 6], hiddenState.BatRooms);
+        AssertEqual(5, hiddenState.ArrowsRemaining);
+    }
+
+    public void DeveloperBuildersCreateExplicitValidAndUncheckedStates()
+    {
+        var explicitState = HiddenGameStateBuilder.Create()
+            .WithPlayerRoom(5)
+            .WithWumpusRoom(20)
+            .WithPitRooms(6, 7)
+            .WithBatRooms(8, 9)
+            .WithArrowsRemaining(3)
+            .BuildValid();
+        var engine = WumpusRulesEngineTestHarness.CreateEngine(explicitState, new ScriptedRandom());
+
+        var hiddenState = WumpusRulesEngineTestHarness.InspectHiddenState(engine);
+
+        AssertEqual(5, hiddenState.PlayerRoom);
+        AssertEqual(20, hiddenState.WumpusRoom);
+        AssertSequenceEqual([6, 7], hiddenState.PitRooms);
+        AssertSequenceEqual([8, 9], hiddenState.BatRooms);
+        AssertEqual(3, hiddenState.ArrowsRemaining);
+
+        var impossibleState = HiddenGameStateBuilder.Create()
+            .WithPlayerRoom(21)
+            .BuildUnchecked();
+
+        AssertThrows<InvalidOperationException>(
+            () => WumpusRulesEngineTestHarness.ValidateInvariants(impossibleState));
+    }
+
+    public void InvariantChecksCatchDefensiveStateFailures()
+    {
+        AssertInvariantFailure(
+            HiddenGameStateBuilder.Create()
+                .WithWumpusRoom(21)
+                .BuildUnchecked());
+        AssertInvariantFailure(
+            HiddenGameStateBuilder.Create()
+                .WithPitRooms(6)
+                .BuildUnchecked());
+        AssertInvariantFailure(
+            HiddenGameStateBuilder.Create()
+                .WithBatRooms(4)
+                .BuildUnchecked());
+        AssertInvariantFailure(
+            HiddenGameStateBuilder.Create()
+                .WithPitRooms(6, 7)
+                .WithBatRooms(7, 9)
+                .BuildUnchecked());
+        AssertInvariantFailure(
+            HiddenGameStateBuilder.Create()
+                .WithWumpusRoom(1)
+                .BuildUnchecked());
+        AssertInvariantFailure(
+            HiddenGameStateBuilder.Create()
+                .WithArrowsRemaining(0)
+                .BuildUnchecked());
+    }
+
+    public void InvariantChecksRunAfterAcceptedCommands()
+    {
+        var liveZeroArrowState = HiddenGameStateBuilder.Create()
+            .WithArrowsRemaining(0)
+            .BuildUnchecked();
+        var engine = WumpusRulesEngineTestHarness.CreateEngine(liveZeroArrowState, new ScriptedRandom());
+
+        AssertThrows<InvalidOperationException>(() => engine.MoveTo(2));
+    }
+
+    public void CommandsAgainstTerminalGamesThrow()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+
+        var terminalView = engine.ShootArrow([2]);
+
+        AssertEqual(PlayerPrompt.TerminalOutcome, terminalView.Prompt);
+        AssertThrows<InvalidOperationException>(() => engine.MoveTo(2));
+        AssertThrows<InvalidOperationException>(() => engine.ShootArrow([2]));
+    }
+
+    public void InvalidCommandsStillReturnStructuredResults()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+
+        var invalidMoveView = engine.MoveTo(20);
+        var stateAfterInvalidMove = WumpusRulesEngineTestHarness.InspectHiddenState(engine);
+        var invalidShotView = engine.ShootArrow([21]);
+        var stateAfterInvalidShot = WumpusRulesEngineTestHarness.InspectHiddenState(engine);
+
+        AssertEqual(PlayerPrompt.StableTurn, invalidMoveView.Prompt);
+        AssertEqual(1, invalidMoveView.CurrentRoom);
+        AssertEqual(PlayerPrompt.StableTurn, invalidShotView.Prompt);
+        AssertEqual(1, invalidShotView.CurrentRoom);
+        AssertEqual(1, stateAfterInvalidMove.PlayerRoom);
+        AssertEqual(5, stateAfterInvalidMove.ArrowsRemaining);
+        AssertEqual(1, stateAfterInvalidShot.PlayerRoom);
+        AssertEqual(5, stateAfterInvalidShot.ArrowsRemaining);
     }
 
     public void StableTurnRendersOriginalCaveViewAfterStartupChoice()
@@ -792,6 +918,12 @@ internal sealed class TextSessionTracerTests
         throw new InvalidOperationException($"Expected {typeof(TException).Name} to be thrown.");
     }
 
+    private static void AssertInvariantFailure(HiddenGameState state)
+    {
+        AssertThrows<InvalidOperationException>(
+            () => WumpusRulesEngineTestHarness.ValidateInvariants(state));
+    }
+
     private static void AssertDoesNotContain(string unexpected, string actual)
     {
         if (actual.Contains(unexpected, StringComparison.OrdinalIgnoreCase))
@@ -866,14 +998,22 @@ internal sealed class ScriptedRandom(params int[] values) : Random
 {
     private readonly Queue<int> _values = new(values);
 
-    public override int Next(int minValue, int maxValue)
+    public override int Next()
     {
-        if (_values.Count == 0)
+        var value = DequeueValue();
+
+        if (value < 0)
         {
-            throw new InvalidOperationException("No scripted random values remain.");
+            throw new InvalidOperationException(
+                $"Scripted random value {value} is outside expected range [0, {int.MaxValue}).");
         }
 
-        var value = _values.Dequeue();
+        return value;
+    }
+
+    public override int Next(int minValue, int maxValue)
+    {
+        var value = DequeueValue();
 
         if (value < minValue || value >= maxValue)
         {
@@ -882,5 +1022,15 @@ internal sealed class ScriptedRandom(params int[] values) : Random
         }
 
         return value;
+    }
+
+    private int DequeueValue()
+    {
+        if (_values.Count == 0)
+        {
+            throw new InvalidOperationException("No scripted random values remain.");
+        }
+
+        return _values.Dequeue();
     }
 }
