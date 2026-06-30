@@ -40,14 +40,7 @@ public sealed record PlayerView
 
     public static PlayerView StartupInstructionsChoice()
     {
-        return new PlayerView(
-            PlayerPrompt.StartupInstructionsChoice,
-            NoTurnEvents,
-            NoWarnings,
-            currentRoom: null,
-            NoTunnels,
-            arrowsRemaining: null,
-            terminalOutcomeReason: null);
+        return CreatePromptOnly(PlayerPrompt.StartupInstructionsChoice);
     }
 
     public static PlayerView StableTurn(
@@ -72,50 +65,22 @@ public sealed record PlayerView
 
     public static PlayerView ActionChoice()
     {
-        return new PlayerView(
-            PlayerPrompt.ActionChoice,
-            NoTurnEvents,
-            NoWarnings,
-            currentRoom: null,
-            NoTunnels,
-            arrowsRemaining: null,
-            terminalOutcomeReason: null);
+        return CreatePromptOnly(PlayerPrompt.ActionChoice);
     }
 
     public static PlayerView MoveDestinationChoice()
     {
-        return new PlayerView(
-            PlayerPrompt.MoveDestinationChoice,
-            NoTurnEvents,
-            NoWarnings,
-            currentRoom: null,
-            NoTunnels,
-            arrowsRemaining: null,
-            terminalOutcomeReason: null);
+        return CreatePromptOnly(PlayerPrompt.MoveDestinationChoice);
     }
 
     public static PlayerView ShootLengthChoice()
     {
-        return new PlayerView(
-            PlayerPrompt.ShootLengthChoice,
-            NoTurnEvents,
-            NoWarnings,
-            currentRoom: null,
-            NoTunnels,
-            arrowsRemaining: null,
-            terminalOutcomeReason: null);
+        return CreatePromptOnly(PlayerPrompt.ShootLengthChoice);
     }
 
     public static PlayerView ShootRoomChoice()
     {
-        return new PlayerView(
-            PlayerPrompt.ShootRoomChoice,
-            NoTurnEvents,
-            NoWarnings,
-            currentRoom: null,
-            NoTunnels,
-            arrowsRemaining: null,
-            terminalOutcomeReason: null);
+        return CreatePromptOnly(PlayerPrompt.ShootRoomChoice);
     }
 
     public static PlayerView TerminalOutcome(
@@ -137,6 +102,18 @@ public sealed record PlayerView
         return turnEvents is null
             ? NoTurnEvents
             : Array.AsReadOnly(turnEvents.ToArray());
+    }
+
+    private static PlayerView CreatePromptOnly(PlayerPrompt prompt)
+    {
+        return new PlayerView(
+            prompt,
+            NoTurnEvents,
+            NoWarnings,
+            currentRoom: null,
+            NoTunnels,
+            arrowsRemaining: null,
+            terminalOutcomeReason: null);
     }
 }
 

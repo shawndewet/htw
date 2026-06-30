@@ -8,6 +8,8 @@ internal sealed record HiddenGameState(
     int ArrowsRemaining)
 {
     private const int StartingArrowCount = 5;
+    private const int MinimumArrowPathLength = 1;
+    private const int MaximumArrowPathLength = 5;
 
     public static HiddenGameState CreateInitialState()
     {
@@ -54,9 +56,10 @@ internal sealed record HiddenGameState(
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(random);
 
-        if (path.Count is < 1 or > 5 || path.Any(room => !OriginalCave.ContainsRoom(room)))
+        if (path.Count is < MinimumArrowPathLength or > MaximumArrowPathLength ||
+            path.Any(room => !OriginalCave.ContainsRoom(room)))
         {
-            return new ArrivalResult(this, CreateStableTurnPlayerView());
+            return CreateStableArrowResult();
         }
 
         var arrowRoom = PlayerRoom;
@@ -70,20 +73,16 @@ internal sealed record HiddenGameState(
 
             if (arrowRoom == WumpusRoom)
             {
-                return new ArrivalResult(
-                    this,
-                    PlayerView.TerminalOutcome(TerminalOutcomeReason.KilledWumpus));
+                return CreateTerminalArrowResult(TerminalOutcomeReason.KilledWumpus);
             }
 
             if (arrowRoom == PlayerRoom)
             {
-                return new ArrivalResult(
-                    this,
-                    PlayerView.TerminalOutcome(TerminalOutcomeReason.SelfShot));
+                return CreateTerminalArrowResult(TerminalOutcomeReason.SelfShot);
             }
         }
 
-        return new ArrivalResult(this, CreateStableTurnPlayerView());
+        return CreateStableArrowResult();
     }
 
     public ArrivalResult ResolveArrival(Random random)
@@ -144,6 +143,18 @@ internal sealed record HiddenGameState(
         return new ArrivalResult(
             this,
             PlayerView.TerminalOutcome(reason, turnEvents));
+    }
+
+    private ArrivalResult CreateStableArrowResult()
+    {
+        return new ArrivalResult(this, CreateStableTurnPlayerView());
+    }
+
+    private ArrivalResult CreateTerminalArrowResult(TerminalOutcomeReason reason)
+    {
+        return new ArrivalResult(
+            this,
+            PlayerView.TerminalOutcome(reason));
     }
 
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)

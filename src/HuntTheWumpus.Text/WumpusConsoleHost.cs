@@ -176,19 +176,12 @@ public static class WumpusConsoleHost
         var rooms = new List<int>();
         while (rooms.Count < length)
         {
-            output.Write(messageCatalog.Render(PlayerView.ShootRoomChoice()));
-
-            var roomInput = input.ReadLine();
-
-            if (roomInput is null)
+            if (!TryReadShotRoom(input, output, messageCatalog, out var room))
             {
                 return false;
             }
 
-            if (TryParseRoomNumber(roomInput, out var room))
-            {
-                rooms.Add(room);
-            }
+            rooms.Add(room);
         }
 
         path = rooms;
@@ -224,6 +217,32 @@ public static class WumpusConsoleHost
     private static bool TryParseShotLength(string input, out int length)
     {
         return TryParsePlainInteger(input, out length) && length is >= 1 and <= 5;
+    }
+
+    private static bool TryReadShotRoom(
+        TextReader input,
+        TextWriter output,
+        IMessageCatalog messageCatalog,
+        out int room)
+    {
+        room = 0;
+
+        while (true)
+        {
+            output.Write(messageCatalog.Render(PlayerView.ShootRoomChoice()));
+
+            var roomInput = input.ReadLine();
+
+            if (roomInput is null)
+            {
+                return false;
+            }
+
+            if (TryParseRoomNumber(roomInput, out room))
+            {
+                return true;
+            }
+        }
     }
 
     private static bool TryParseRoomNumber(string input, out int room)
