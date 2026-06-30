@@ -17,6 +17,7 @@ public sealed class MessageCatalog : IMessageCatalog
     private const string WumpusEatenCause = "IT EATS YOU WHOLE!";
     private const string WumpusKillCause = "AHA! YOU GOT THE WUMPUS!";
     private const string SelfShotCause = "You shot yourself!";
+    private const string ArrowExhaustionCause = "You ran out of arrows.";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     public static MessageCatalog Default { get; } = new();
@@ -80,6 +81,7 @@ public sealed class MessageCatalog : IMessageCatalog
             TerminalOutcomeReason.WumpusEaten => new[] { WumpusEatenCause, LossTaunt },
             TerminalOutcomeReason.KilledWumpus => new[] { WumpusKillCause },
             TerminalOutcomeReason.SelfShot => new[] { SelfShotCause, LossTaunt },
+            TerminalOutcomeReason.ArrowExhaustion => new[] { ArrowExhaustionCause, LossTaunt },
             _ => throw new ArgumentOutOfRangeException(
                 nameof(playerView),
                 playerView.TerminalOutcomeReason,

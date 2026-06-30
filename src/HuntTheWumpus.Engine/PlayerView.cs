@@ -145,5 +145,6 @@ public enum TerminalOutcomeReason
     FallenInPit,
     WumpusEaten,
     KilledWumpus,
-    SelfShot
+    SelfShot,
+    ArrowExhaustion
 }

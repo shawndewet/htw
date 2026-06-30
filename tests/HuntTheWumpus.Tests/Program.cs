@@ -26,6 +26,9 @@ tests.SelfShotShortCircuitsBeforeLaterWumpusHit();
 tests.InvalidArrowSegmentCanRandomlyBacktrackIntoPlayer();
 tests.LowercaseShootAndRepeatedRoomsAreAccepted();
 tests.NonTerminalArrowDeviationRemainsHidden();
+tests.MissedShotWakesWumpusAndSpendsOneArrow();
+tests.FinalMissAfterWumpusWakeEndsWithArrowExhaustion();
+tests.FinalMissWakeCanEndWithWumpusEatenBeforeArrowExhaustion();
 
 Console.WriteLine("All tests passed.");
 
@@ -37,6 +40,7 @@ internal sealed class TextSessionTracerTests
     private const string WumpusEatenCause = "IT EATS YOU WHOLE!";
     private const string WumpusKillCause = "AHA! YOU GOT THE WUMPUS!";
     private const string SelfShotCause = "You shot yourself!";
+    private const string ArrowExhaustionCause = "You ran out of arrows.";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     private static readonly IReadOnlyDictionary<int, int[]> CanonicalTunnelsByRoom = new Dictionary<int, int[]>
@@ -552,7 +556,7 @@ internal sealed class TextSessionTracerTests
             WumpusRoom: 20,
             PitRooms: [6, 7],
             BatRooms: [4, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0, 0));
         var input = string.Join(Environment.NewLine, ["N", "S", "1", "12"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -562,10 +566,112 @@ internal sealed class TextSessionTracerTests
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]),
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4),
             transcript);
         AssertDoesNotContain("ARROW PATH", transcript);
         AssertDoesNotContain("ROOM 12", transcript);
+    }
+
+    public void MissedShotWakesWumpusAndSpendsOneArrow()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 10,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0, 1));
+        var input = string.Join(Environment.NewLine, ["N", "S", "1", "12"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4, "I SMELL A WUMPUS"),
+            transcript);
+        AssertDoesNotContain("ARROW PATH", transcript);
+        AssertDoesNotContain("ROOM 12", transcript);
+    }
+
+    public void FinalMissAfterWumpusWakeEndsWithArrowExhaustion()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(
+            placement,
+            new ScriptedRandom(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        var input = string.Join(
+            Environment.NewLine,
+            ["N", "S", "1", "12", "S", "1", "12", "S", "1", "12", "S", "1", "12", "S", "1", "12"]) +
+            Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 3) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 2) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 1) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            ArrowExhaustionCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            transcript);
+        AssertDoesNotContain("ARROWS: 0", transcript);
+    }
+
+    public void FinalMissWakeCanEndWithWumpusEatenBeforeArrowExhaustion()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0, 0, 0, 0, 1));
+        var input = string.Join(
+            Environment.NewLine,
+            ["N", "S", "1", "5", "S", "1", "5", "S", "1", "5", "S", "1", "5", "S", "1", "5"]) +
+            Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4, "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 3, "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 2, "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 1, "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusEatenCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            transcript);
+        AssertDoesNotContain(ArrowExhaustionCause, transcript);
+        AssertDoesNotContain("ARROWS: 0", transcript);
     }
 
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()
@@ -593,11 +699,20 @@ internal sealed class TextSessionTracerTests
 
     private static string CreateStableTurnTranscript(int room, IReadOnlyList<int> tunnels, params string[] warnings)
     {
+        return CreateStableTurnTranscript(room, tunnels, arrowsRemaining: 5, warnings);
+    }
+
+    private static string CreateStableTurnTranscript(
+        int room,
+        IReadOnlyList<int> tunnels,
+        int arrowsRemaining,
+        params string[] warnings)
+    {
         var stableTurnLines = warnings.Concat(
             [
                 $"YOU ARE IN ROOM {room}",
                 $"TUNNELS LEAD TO {string.Join(' ', tunnels)}",
-                "ARROWS: 5",
+                $"ARROWS: {arrowsRemaining}",
                 "SHOOT OR MOVE (S-M)?",
                 string.Empty
             ]);

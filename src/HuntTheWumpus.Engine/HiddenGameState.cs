@@ -82,7 +82,19 @@ internal sealed record HiddenGameState(
             }
         }
 
-        return CreateStableArrowResult();
+        var wokenState = WakeWumpus(random);
+        if (wokenState.PlayerRoom == wokenState.WumpusRoom)
+        {
+            return wokenState.CreateTerminalArrowResult(TerminalOutcomeReason.WumpusEaten);
+        }
+
+        var spentState = wokenState with { ArrowsRemaining = wokenState.ArrowsRemaining - 1 };
+        if (spentState.ArrowsRemaining == 0)
+        {
+            return spentState.CreateTerminalArrowResult(TerminalOutcomeReason.ArrowExhaustion);
+        }
+
+        return spentState.CreateStableArrowResult();
     }
 
     public ArrivalResult ResolveArrival(Random random)
