@@ -84,9 +84,9 @@ internal sealed class TextSessionTracerTests
     };
 
     private static readonly string StableTurnTranscript = CreateStableTurnTranscript(
-        "I SMELL A WUMPUS",
-        "BATS NEARBY",
-        "I FEEL A DRAFT");
+        WumpusWarning,
+        BatsWarning,
+        PitWarning);
 
     private static readonly string[] HiddenStateLabels =
     [
@@ -346,7 +346,7 @@ internal sealed class TextSessionTracerTests
         var transcript = ScriptedTextSession.Run($"N{Environment.NewLine}", engine, MessageCatalog.Default);
         var stableTurnTranscript = transcript[StartupInstructionsPrompt.Length..];
 
-        AssertEqual(CreateStableTurnTranscript("I SMELL A WUMPUS", "I FEEL A DRAFT"), stableTurnTranscript);
+        AssertEqual(CreateStableTurnTranscript(WumpusWarning, PitWarning), stableTurnTranscript);
     }
 
     public void ActionPromptRejectsInvalidCommandsBeforeAcceptingMove()
@@ -400,7 +400,7 @@ internal sealed class TextSessionTracerTests
             CreateMovePromptTranscript() +
             CreateMovePromptTranscript() +
             CreateMovePromptTranscript() +
-            CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], "I FEEL A DRAFT"),
+            CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], PitWarning),
             transcript);
     }
 
@@ -418,7 +418,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I FEEL A DRAFT") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], PitWarning) +
             CreateMovePromptTranscript() +
             PitLossCause + Environment.NewLine +
             LossTaunt + Environment.NewLine +
@@ -437,7 +437,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], BatsWarning) +
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
             CreateStableTurnTranscript(room: 4, tunnels: [3, 5, 14]),
@@ -455,7 +455,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], BatsWarning) +
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
             PitLossCause + Environment.NewLine +
@@ -476,7 +476,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], BatsWarning) +
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
             BatSnatchEvent + Environment.NewLine +
@@ -501,7 +501,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], WumpusWarning) +
             CreateMovePromptTranscript() +
             WumpusEatenCause + Environment.NewLine +
             LossTaunt + Environment.NewLine +
@@ -523,9 +523,9 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], WumpusWarning) +
             CreateMovePromptTranscript() +
-            CreateStableTurnTranscript(room: 2, tunnels: [1, 3, 10], "I SMELL A WUMPUS"),
+            CreateStableTurnTranscript(room: 2, tunnels: [1, 3, 10], WumpusWarning),
             transcript);
     }
 
@@ -543,7 +543,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], BatsWarning) +
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
             WumpusEatenCause + Environment.NewLine +
@@ -698,7 +698,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], BatsWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
@@ -750,7 +750,7 @@ internal sealed class TextSessionTracerTests
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4, "I SMELL A WUMPUS"),
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4, WumpusWarning),
             transcript);
         AssertDoesNotContain("ARROW PATH", transcript);
         AssertDoesNotContain("ROOM 12", transcript);
@@ -808,19 +808,19 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4, "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4, WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 3, "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 3, WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 2, "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 2, WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 1, "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 1, WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             WumpusEatenCause + Environment.NewLine +
@@ -845,7 +845,7 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4) +
@@ -854,7 +854,7 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             WumpusKillCause + Environment.NewLine +
             CreateSameSetupPromptTranscript() +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS"),
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], WumpusWarning),
             transcript);
     }
 
@@ -901,14 +901,14 @@ internal sealed class TextSessionTracerTests
 
         AssertEqual(
             StartupInstructionsPrompt +
-            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], WumpusWarning) +
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             WumpusKillCause + Environment.NewLine +
             CreateSameSetupPromptTranscript() +
             CreateSameSetupPromptTranscript() +
             CreateSameSetupPromptTranscript() +
-            CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], "I SMELL A WUMPUS", "I FEEL A DRAFT"),
+            CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], WumpusWarning, PitWarning),
             transcript);
     }
 
