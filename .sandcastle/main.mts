@@ -23,6 +23,7 @@
 
 import * as sandcastle from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
+import { execFileSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
@@ -83,6 +84,13 @@ const dockerConfig = {
 // platform-specific binaries and any packages added since the last copy.
 const copyToWorktree = ["node_modules"];
 
+function claimIssue(issueId: string) {
+  execFileSync("bd", ["update", issueId, "--claim"], {
+    cwd: process.cwd(),
+    stdio: "inherit",
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Main loop
 // ---------------------------------------------------------------------------
@@ -128,6 +136,11 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   );
   for (const issue of issues) {
     console.log(`  ${issue.id}: ${issue.title} → ${issue.branch}`);
+  }
+
+  for (const issue of issues) {
+    console.log(`Claiming ${issue.id} in beads before starting sandbox work.`);
+    claimIssue(issue.id);
   }
 
   // -------------------------------------------------------------------------
