@@ -33,6 +33,14 @@ RUN groupmod -o -g $AGENT_GID node && usermod -o -u $AGENT_UID -g $AGENT_GID -d 
 # Install Codex CLI (run as root before USER agent)
 RUN npm install -g @openai/codex
 
+# Install .NET 8 SDK
+RUN curl -fsSL https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb -o /tmp/packages-microsoft-prod.deb \
+  && dpkg -i /tmp/packages-microsoft-prod.deb \
+  && rm -f /tmp/packages-microsoft-prod.deb \
+  && apt-get update \
+  && apt-get install -y dotnet-sdk-8.0 \
+  && rm -rf /var/lib/apt/lists/*
+
 USER ${AGENT_UID}:${AGENT_GID}
 
 WORKDIR /home/agent
