@@ -58,6 +58,18 @@ internal sealed record HiddenGameState(
 
         while (true)
         {
+            if (currentState.PlayerRoom == currentState.WumpusRoom)
+            {
+                currentState = currentState.WakeWumpus(random);
+
+                if (currentState.PlayerRoom == currentState.WumpusRoom)
+                {
+                    return new ArrivalResult(
+                        currentState,
+                        PlayerView.TerminalOutcome(TerminalOutcomeReason.WumpusEaten, turnEvents));
+                }
+            }
+
             if (currentState.PitRooms.Contains(currentState.PlayerRoom))
             {
                 return new ArrivalResult(
@@ -76,6 +88,12 @@ internal sealed record HiddenGameState(
                 currentState,
                 currentState.CreateStableTurnPlayerView(turnEvents));
         }
+    }
+
+    private HiddenGameState WakeWumpus(Random random)
+    {
+        var destinations = new[] { WumpusRoom }.Concat(OriginalCave.TunnelsFrom(WumpusRoom)).ToArray();
+        return this with { WumpusRoom = destinations[random.Next(0, destinations.Length)] };
     }
 
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)

@@ -12,6 +12,7 @@ public sealed class MessageCatalog : IMessageCatalog
     private const string MoveDestinationPrompt = "WHERE TO?";
     private const string BatSnatchEvent = "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!";
     private const string PitLossCause = "YYYIIIIEEEE . . . FELL IN PIT";
+    private const string WumpusEatenCause = "IT EATS YOU WHOLE!";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     public static MessageCatalog Default { get; } = new();
@@ -70,6 +71,7 @@ public sealed class MessageCatalog : IMessageCatalog
         var terminalLines = playerView.TerminalOutcomeReason switch
         {
             TerminalOutcomeReason.FallenInPit => new[] { PitLossCause, LossTaunt },
+            TerminalOutcomeReason.WumpusEaten => new[] { WumpusEatenCause, LossTaunt },
             _ => throw new ArgumentOutOfRangeException(
                 nameof(playerView),
                 playerView.TerminalOutcomeReason,

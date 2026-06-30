@@ -16,6 +16,9 @@ tests.MovingIntoPitEndsWithPitLoss();
 tests.MovingIntoBatRoomDropsPlayerInStableRoom();
 tests.BatTransportIntoPitEndsWithPitLoss();
 tests.BatTransportCanLoopThroughBatRoomsUntilStable();
+tests.MovingIntoWumpusRoomCanWakeItAndLose();
+tests.MovingIntoWumpusRoomCanWakeItAndSurvive();
+tests.BatTransportIntoWumpusRoomCanWakeItAndLose();
 
 Console.WriteLine("All tests passed.");
 
@@ -313,6 +316,70 @@ internal sealed class TextSessionTracerTests
             transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 2", transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 9", transcript);
+    }
+
+    public void MovingIntoWumpusRoomCanWakeItAndLose()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(0));
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateMovePromptTranscript() +
+            "IT EATS YOU WHOLE!" + Environment.NewLine +
+            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            transcript);
+    }
+
+    public void MovingIntoWumpusRoomCanWakeItAndSurvive()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(1));
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateMovePromptTranscript() +
+            CreateStableTurnTranscript(room: 2, tunnels: [1, 3, 10], "I SMELL A WUMPUS"),
+            transcript);
+    }
+
+    public void BatTransportIntoWumpusRoomCanWakeItAndLose()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 4,
+            PitRooms: [6, 7],
+            BatRooms: [2, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(4, 0));
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateMovePromptTranscript() +
+            BatSnatchEvent + Environment.NewLine +
+            "IT EATS YOU WHOLE!" + Environment.NewLine +
+            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            transcript);
+        AssertDoesNotContain("YOU ARE IN ROOM 4", transcript);
     }
 
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()

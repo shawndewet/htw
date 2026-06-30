@@ -139,5 +139,6 @@ public enum TurnEvent
 
 public enum TerminalOutcomeReason
 {
-    FallenInPit
+    FallenInPit,
+    WumpusEaten
 }
