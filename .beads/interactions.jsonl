@@ -1,0 +1,1 @@
+{"id":"int-ac82cd65","kind":"field_change","created_at":"2026-06-30T11:56:26.309852034Z","actor":"Shawn de Wet","issue_id":"htw-3vb","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Added standard .gitignore exclusions"}}

@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@ai-hero/sandcastle@0.12.0'
