@@ -34,14 +34,15 @@ internal sealed class TextSessionTracerTests
 
     public void TextHostUsesRulesEnginePlayerViewAndMessageCatalog()
     {
-        var engine = new RecordingRulesEngine(new PlayerView(PlayerPrompt.StartupInstructionsChoice));
+        var playerViewToReturn = new PlayerView(PlayerPrompt.StartupInstructionsChoice);
+        var engine = new RecordingRulesEngine(playerViewToReturn);
         var messageCatalog = new RecordingMessageCatalog("SCRIPTED PROMPT");
 
         var transcript = ScriptedTextSession.Run("", engine, messageCatalog);
 
         AssertEqual("SCRIPTED PROMPT", transcript);
-        AssertTrue(engine.StartWasCalled, "Expected text host to request the player view from the rules engine.");
-        AssertEqual(PlayerPrompt.StartupInstructionsChoice, messageCatalog.RenderedPrompt);
+        AssertTrue(engine.WasStarted, "Expected text host to request the player view from the rules engine.");
+        AssertEqual(PlayerPrompt.StartupInstructionsChoice, messageCatalog.LastRenderedPrompt);
     }
 
     private static void AssertEqual<T>(T expected, T actual)
@@ -92,24 +93,24 @@ internal static class ScriptedTextSession
     }
 }
 
-internal sealed class RecordingRulesEngine(PlayerView playerView) : IWumpusRulesEngine
+internal sealed class RecordingRulesEngine(PlayerView playerViewToReturn) : IWumpusRulesEngine
 {
-    public bool StartWasCalled { get; private set; }
+    public bool WasStarted { get; private set; }
 
     public PlayerView Start()
     {
-        StartWasCalled = true;
-        return playerView;
+        WasStarted = true;
+        return playerViewToReturn;
     }
 }
 
-internal sealed class RecordingMessageCatalog(string renderedPrompt) : IMessageCatalog
+internal sealed class RecordingMessageCatalog(string renderedPromptToReturn) : IMessageCatalog
 {
-    public PlayerPrompt? RenderedPrompt { get; private set; }
+    public PlayerPrompt? LastRenderedPrompt { get; private set; }
 
     public string RenderPrompt(PlayerPrompt prompt)
     {
-        RenderedPrompt = prompt;
-        return renderedPrompt;
+        LastRenderedPrompt = prompt;
+        return renderedPromptToReturn;
     }
 }

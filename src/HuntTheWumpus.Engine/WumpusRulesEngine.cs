@@ -16,6 +16,6 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
 
     public PlayerView Start()
     {
-        return _state.CreateInitialPlayerView();
+        return _state.CreatePlayerView();
     }
 }

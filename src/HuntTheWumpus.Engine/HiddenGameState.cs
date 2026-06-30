@@ -25,7 +25,7 @@ internal sealed record HiddenGameState(
             ArrowsRemaining: StartingArrowCount);
     }
 
-    public PlayerView CreateInitialPlayerView()
+    public PlayerView CreatePlayerView()
     {
         return new PlayerView(PlayerPrompt.StartupInstructionsChoice);
     }
