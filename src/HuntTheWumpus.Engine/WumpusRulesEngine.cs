@@ -62,11 +62,8 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
         }
 
         _state = _state.MoveTo(destinationRoom);
-        var arrivalResult = _state.ResolveArrival(_random);
-        _state = arrivalResult.State;
-        _state.ThrowIfInvariantViolation();
 
-        return arrivalResult.PlayerView;
+        return ApplyCommandResult(_state.ResolveArrival(_random), validateInvariants: true);
     }
 
     public PlayerView ShootArrow(IReadOnlyList<int> path)
@@ -74,18 +71,23 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
         _state.ThrowIfCommandAgainstTerminalGame();
 
         var isAcceptedCommand = HiddenGameState.IsAcceptedArrowPath(path);
-        var shotResult = _state.ShootArrow(path, _random);
-        _state = shotResult.State;
-        if (isAcceptedCommand)
-        {
-            _state.ThrowIfInvariantViolation();
-        }
-
-        return shotResult.PlayerView;
+        return ApplyCommandResult(_state.ShootArrow(path, _random), validateInvariants: isAcceptedCommand);
     }
 
     internal HiddenGameState InspectHiddenState()
     {
         return _state;
+    }
+
+    private PlayerView ApplyCommandResult(ArrivalResult result, bool validateInvariants)
+    {
+        _state = result.State;
+
+        if (validateInvariants)
+        {
+            _state.ThrowIfInvariantViolation();
+        }
+
+        return result.PlayerView;
     }
 }

@@ -50,6 +50,7 @@ internal sealed record HiddenGameState(
         var pitRooms = PitRooms.ToArray();
         var batRooms = BatRooms.ToArray();
         var allRooms = new[] { PlayerRoom, WumpusRoom }.Concat(pitRooms).Concat(batRooms);
+        var isLiveGame = TerminalReason is null;
 
         if (allRooms.Any(room => !OriginalCave.ContainsRoom(room)))
         {
@@ -73,12 +74,12 @@ internal sealed record HiddenGameState(
             violations.Add("static hazard rooms must not overlap");
         }
 
-        if (TerminalReason is null && PlayerRoom == WumpusRoom)
+        if (isLiveGame && PlayerRoom == WumpusRoom)
         {
             violations.Add("live player and Wumpus rooms must not overlap");
         }
 
-        if (TerminalReason is null && ArrowsRemaining <= 0)
+        if (isLiveGame && ArrowsRemaining <= 0)
         {
             violations.Add("live games must have at least one arrow");
         }
@@ -231,10 +232,8 @@ internal sealed record HiddenGameState(
         TerminalOutcomeReason reason,
         IEnumerable<TurnEvent> turnEvents)
     {
-        var terminalState = this with { TerminalReason = reason };
-
         return new ArrivalResult(
-            terminalState,
+            WithTerminalOutcome(reason),
             PlayerView.TerminalOutcome(reason, turnEvents));
     }
 
@@ -245,11 +244,14 @@ internal sealed record HiddenGameState(
 
     private ArrivalResult CreateTerminalArrowResult(TerminalOutcomeReason reason)
     {
-        var terminalState = this with { TerminalReason = reason };
-
         return new ArrivalResult(
-            terminalState,
+            WithTerminalOutcome(reason),
             PlayerView.TerminalOutcome(reason));
+    }
+
+    private HiddenGameState WithTerminalOutcome(TerminalOutcomeReason reason)
+    {
+        return this with { TerminalReason = reason };
     }
 
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)
