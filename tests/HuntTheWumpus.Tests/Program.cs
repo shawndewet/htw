@@ -36,7 +36,11 @@ tests.MissedShotWakesWumpusAndSpendsOneArrow();
 tests.FinalMissAfterWumpusWakeEndsWithArrowExhaustion();
 tests.FinalMissWakeCanEndWithWumpusEatenBeforeArrowExhaustion();
 tests.SameSetupReplayRestoresInitialPlacementAndRunStateAfterTerminalOutcome();
+tests.SameSetupReplayRestoresInitialPlacementAfterLoss();
 tests.FreshSetupReplayRejectsInvalidAnswersBeforeStartingNewPlacement();
+tests.MessageCatalogPreservesCanonicalSpecPhrases();
+tests.ModernFallbackMessagesAreLimitedToUnspecifiedHistoricalPhrases();
+tests.PlayerViewDoesNotExposeHiddenStateOrSpatialHints();
 
 Console.WriteLine("All tests passed.");
 
@@ -51,6 +55,9 @@ internal sealed class TextSessionTracerTests
     private const string ArrowExhaustionCause = "You ran out of arrows.";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
     private const string SameSetupPrompt = "SAME SET UP (Y-N)?";
+    private const string WumpusWarning = "I SMELL A WUMPUS";
+    private const string BatsWarning = "BATS NEARBY";
+    private const string PitWarning = "I FEEL A DRAFT";
 
     private static readonly IReadOnlyDictionary<int, int[]> CanonicalTunnelsByRoom = new Dictionary<int, int[]>
     {
@@ -90,6 +97,21 @@ internal sealed class TextSessionTracerTests
         "BAT ROOM",
         "BAT ROOMS",
         "ARROW PATH"
+    ];
+
+    private static readonly string[] HiddenOrSpatialPlayerViewProperties =
+    [
+        "WumpusRoom",
+        "WumpusDestination",
+        "WumpusMoved",
+        "PitRooms",
+        "BatRooms",
+        "BatDropRoom",
+        "ArrowPath",
+        "GraphicalMap",
+        "Coordinates",
+        "CompassDirection",
+        "RoomName"
     ];
 
     public void StartupPromptIsObservableThroughScriptedSession()
@@ -836,6 +858,29 @@ internal sealed class TextSessionTracerTests
             transcript);
     }
 
+    public void SameSetupReplayRestoresInitialPlacementAfterLoss()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [2, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(Environment.NewLine, ["N", "M", "2", "Y"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], PitWarning) +
+            CreateMovePromptTranscript() +
+            PitLossCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], PitWarning),
+            transcript);
+    }
+
     public void FreshSetupReplayRejectsInvalidAnswersBeforeStartingNewPlacement()
     {
         var placement = new InitialPlacement(
@@ -865,6 +910,66 @@ internal sealed class TextSessionTracerTests
             CreateSameSetupPromptTranscript() +
             CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], "I SMELL A WUMPUS", "I FEEL A DRAFT"),
             transcript);
+    }
+
+    public void MessageCatalogPreservesCanonicalSpecPhrases()
+    {
+        var catalog = MessageCatalog.Default;
+
+        AssertEqual(StartupInstructionsPrompt, catalog.Render(PlayerView.StartupInstructionsChoice()));
+        AssertEqual(CreateActionPromptTranscript(), catalog.Render(PlayerView.ActionChoice()));
+        AssertEqual(CreateMovePromptTranscript(), catalog.Render(PlayerView.MoveDestinationChoice()));
+        AssertEqual(CreateShootLengthPromptTranscript(), catalog.Render(PlayerView.ShootLengthChoice()));
+        AssertEqual(CreateShootRoomPromptTranscript(), catalog.Render(PlayerView.ShootRoomChoice()));
+        AssertEqual(CreateSameSetupPromptTranscript(), catalog.Render(PlayerView.SameSetupChoice()));
+        AssertEqual(
+            CreateStableTurnTranscript(WumpusWarning, BatsWarning, PitWarning),
+            catalog.Render(PlayerView.StableTurn(
+                [HazardWarning.Wumpus, HazardWarning.Bats, HazardWarning.Pit],
+                currentRoom: 1,
+                tunnels: [2, 5, 8],
+                arrowsRemaining: 5)));
+        AssertEqual(
+            BatSnatchEvent + Environment.NewLine +
+            PitLossCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            catalog.Render(PlayerView.TerminalOutcome(TerminalOutcomeReason.FallenInPit, [TurnEvent.BatSnatch])));
+        AssertEqual(
+            WumpusEatenCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            catalog.Render(PlayerView.TerminalOutcome(TerminalOutcomeReason.WumpusEaten)));
+        AssertEqual(
+            WumpusKillCause + Environment.NewLine,
+            catalog.Render(PlayerView.TerminalOutcome(TerminalOutcomeReason.KilledWumpus)));
+    }
+
+    public void ModernFallbackMessagesAreLimitedToUnspecifiedHistoricalPhrases()
+    {
+        var catalog = MessageCatalog.Default;
+
+        AssertEqual(
+            SelfShotCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            catalog.Render(PlayerView.TerminalOutcome(TerminalOutcomeReason.SelfShot)));
+        AssertEqual(
+            ArrowExhaustionCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            catalog.Render(PlayerView.TerminalOutcome(TerminalOutcomeReason.ArrowExhaustion)));
+    }
+
+    public void PlayerViewDoesNotExposeHiddenStateOrSpatialHints()
+    {
+        var publicPropertyNames = typeof(PlayerView)
+            .GetProperties()
+            .Select(property => property.Name)
+            .ToArray();
+
+        foreach (var hiddenProperty in HiddenOrSpatialPlayerViewProperties)
+        {
+            AssertFalse(
+                publicPropertyNames.Contains(hiddenProperty),
+                $"PlayerView must not expose hidden or non-canonical spatial property '{hiddenProperty}'.");
+        }
     }
 
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()
@@ -967,6 +1072,11 @@ internal sealed class TextSessionTracerTests
         {
             throw new InvalidOperationException(message);
         }
+    }
+
+    private static void AssertFalse(bool condition, string message)
+    {
+        AssertTrue(!condition, message);
     }
 
     private static void AssertSequenceEqual<T>(IEnumerable<T> expected, IEnumerable<T> actual)
