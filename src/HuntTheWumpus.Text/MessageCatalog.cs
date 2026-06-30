@@ -9,6 +9,9 @@ public sealed class MessageCatalog : IMessageCatalog
     private const string BatsWarning = "BATS NEARBY";
     private const string PitWarning = "I FEEL A DRAFT";
     private const string ActionPrompt = "SHOOT OR MOVE (S-M)?";
+    private const string MoveDestinationPrompt = "WHERE TO?";
+    private const string PitLossCause = "YYYIIIIEEEE . . . FELL IN PIT";
+    private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     public static MessageCatalog Default { get; } = new();
 
@@ -24,6 +27,9 @@ public sealed class MessageCatalog : IMessageCatalog
         {
             PlayerPrompt.StartupInstructionsChoice => StartupInstructionsChoicePrompt,
             PlayerPrompt.StableTurn => RenderStableTurn(playerView),
+            PlayerPrompt.ActionChoice => ActionPrompt + Environment.NewLine,
+            PlayerPrompt.MoveDestinationChoice => MoveDestinationPrompt + Environment.NewLine,
+            PlayerPrompt.TerminalOutcome => RenderTerminalOutcome(playerView),
             _ => throw new ArgumentOutOfRangeException(nameof(playerView), playerView.Prompt, "Unsupported player prompt.")
         };
     }
@@ -54,6 +60,18 @@ public sealed class MessageCatalog : IMessageCatalog
             HazardWarning.Bats => BatsWarning,
             HazardWarning.Pit => PitWarning,
             _ => throw new ArgumentOutOfRangeException(nameof(warning), warning, "Unsupported hazard warning.")
+        };
+    }
+
+    private static string RenderTerminalOutcome(PlayerView playerView)
+    {
+        return playerView.TerminalOutcomeReason switch
+        {
+            TerminalOutcomeReason.FallenInPit => PitLossCause + Environment.NewLine + LossTaunt + Environment.NewLine,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(playerView),
+                playerView.TerminalOutcomeReason,
+                "Unsupported terminal outcome.")
         };
     }
 }

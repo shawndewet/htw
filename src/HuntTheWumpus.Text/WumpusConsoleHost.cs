@@ -1,3 +1,4 @@
+using System.Globalization;
 using HuntTheWumpus.Engine;
 
 namespace HuntTheWumpus.Text;
@@ -32,7 +33,62 @@ public static class WumpusConsoleHost
 
         if (IsStartupInstructionsChoice(startupChoice, out var showInstructions))
         {
-            output.Write(messageCatalog.Render(engine.ChooseStartupInstructions(showInstructions)));
+            var playerView = engine.ChooseStartupInstructions(showInstructions);
+            output.Write(messageCatalog.Render(playerView));
+
+            RunTurnLoop(input, output, engine, messageCatalog, playerView);
+        }
+    }
+
+    private static void RunTurnLoop(
+        TextReader input,
+        TextWriter output,
+        IWumpusRulesEngine engine,
+        IMessageCatalog messageCatalog,
+        PlayerView playerView)
+    {
+        while (playerView.Prompt == PlayerPrompt.StableTurn)
+        {
+            var actionInput = input.ReadLine();
+
+            if (actionInput is null)
+            {
+                return;
+            }
+
+            if (!IsMoveAction(actionInput))
+            {
+                output.Write(messageCatalog.Render(PlayerView.ActionChoice()));
+                continue;
+            }
+
+            output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
+
+            while (true)
+            {
+                var destinationInput = input.ReadLine();
+
+                if (destinationInput is null)
+                {
+                    return;
+                }
+
+                if (!TryParseMoveDestination(destinationInput, playerView, out var destinationRoom))
+                {
+                    output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
+                    continue;
+                }
+
+                playerView = engine.MoveTo(destinationRoom);
+                output.Write(messageCatalog.Render(playerView));
+
+                if (playerView.Prompt == PlayerPrompt.TerminalOutcome)
+                {
+                    return;
+                }
+
+                break;
+            }
         }
     }
 
@@ -52,5 +108,24 @@ public static class WumpusConsoleHost
         }
 
         return false;
+    }
+
+    private static bool IsMoveAction(string input)
+    {
+        return input.Equals("M", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryParseMoveDestination(string input, PlayerView playerView, out int destinationRoom)
+    {
+        destinationRoom = 0;
+
+        if (input.Length == 0 ||
+            input.Any(character => !char.IsAsciiDigit(character)) ||
+            !int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out destinationRoom))
+        {
+            return false;
+        }
+
+        return playerView.Tunnels.Contains(destinationRoom);
     }
 }

@@ -10,6 +10,9 @@ tests.InitialPlacementRequiresSixDistinctRooms();
 tests.InitialPlacementAllowsHazardsAdjacentToPlayer();
 tests.StableTurnRendersOriginalCaveViewAfterStartupChoice();
 tests.StableTurnDeduplicatesAndOrdersAdjacentHazardWarnings();
+tests.ActionPromptRejectsInvalidCommandsBeforeAcceptingMove();
+tests.MovePromptRejectsInvalidDestinationsBeforeMoving();
+tests.MovingIntoPitEndsWithPitLoss();
 
 Console.WriteLine("All tests passed.");
 
@@ -172,6 +175,82 @@ internal sealed class TextSessionTracerTests
         AssertEqual(CreateStableTurnTranscript("I SMELL A WUMPUS", "I FEEL A DRAFT"), stableTurnTranscript);
     }
 
+    public void ActionPromptRejectsInvalidCommandsBeforeAcceptingMove()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(
+            Environment.NewLine,
+            ["N", "move", "", "X", "m", "002"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateActionPromptTranscript() +
+            CreateActionPromptTranscript() +
+            CreateActionPromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateStableTurnTranscript(room: 2, tunnels: [1, 3, 10]),
+            transcript);
+    }
+
+    public void MovePromptRejectsInvalidDestinationsBeforeMoving()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [9, 10]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(
+            Environment.NewLine,
+            ["N", "M", "", "2.0", "room 2", "one", "0", "21", "1", "3", "5"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateMovePromptTranscript() +
+            CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], "I FEEL A DRAFT"),
+            transcript);
+    }
+
+    public void MovingIntoPitEndsWithPitLoss()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [2, 3],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I FEEL A DRAFT") +
+            CreateMovePromptTranscript() +
+            "YYYIIIIEEEE . . . FELL IN PIT" + Environment.NewLine +
+            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            transcript);
+    }
+
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()
     {
         return new InitialPlacement(
@@ -183,16 +262,31 @@ internal sealed class TextSessionTracerTests
 
     private static string CreateStableTurnTranscript(params string[] warnings)
     {
+        return CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], warnings);
+    }
+
+    private static string CreateStableTurnTranscript(int room, IReadOnlyList<int> tunnels, params string[] warnings)
+    {
         var stableTurnLines = warnings.Concat(
             [
-                "YOU ARE IN ROOM 1",
-                "TUNNELS LEAD TO 2 5 8",
+                $"YOU ARE IN ROOM {room}",
+                $"TUNNELS LEAD TO {string.Join(' ', tunnels)}",
                 "ARROWS: 5",
                 "SHOOT OR MOVE (S-M)?",
                 string.Empty
             ]);
 
         return string.Join(Environment.NewLine, stableTurnLines);
+    }
+
+    private static string CreateActionPromptTranscript()
+    {
+        return "SHOOT OR MOVE (S-M)?" + Environment.NewLine;
+    }
+
+    private static string CreateMovePromptTranscript()
+    {
+        return "WHERE TO?" + Environment.NewLine;
     }
 
     private static void AssertEqual<T>(T expected, T actual)
@@ -284,6 +378,11 @@ internal sealed class RecordingRulesEngine(PlayerView playerViewToReturn) : IWum
     public PlayerView ChooseStartupInstructions(bool showInstructions)
     {
         WasInstructionChoiceApplied = true;
+        return playerViewToReturn;
+    }
+
+    public PlayerView MoveTo(int destinationRoom)
+    {
         return playerViewToReturn;
     }
 }

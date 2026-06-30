@@ -43,6 +43,21 @@ internal sealed record HiddenGameState(
             ArrowsRemaining);
     }
 
+    public HiddenGameState MoveTo(int destinationRoom)
+    {
+        return this with { PlayerRoom = destinationRoom };
+    }
+
+    public PlayerView CreateArrivalPlayerView()
+    {
+        if (PitRooms.Contains(PlayerRoom))
+        {
+            return PlayerView.TerminalOutcome(TerminalOutcomeReason.FallenInPit);
+        }
+
+        return CreateStableTurnPlayerView();
+    }
+
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)
     {
         var warnings = new List<HazardWarning>();

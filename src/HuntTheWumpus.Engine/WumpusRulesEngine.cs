@@ -2,7 +2,7 @@ namespace HuntTheWumpus.Engine;
 
 public sealed class WumpusRulesEngine : IWumpusRulesEngine
 {
-    private readonly HiddenGameState _state;
+    private HiddenGameState _state;
 
     private WumpusRulesEngine(HiddenGameState state)
     {
@@ -29,5 +29,19 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
         _ = showInstructions;
 
         return _state.CreateStableTurnPlayerView();
+    }
+
+    public PlayerView MoveTo(int destinationRoom)
+    {
+        var currentView = _state.CreateStableTurnPlayerView();
+
+        if (!currentView.Tunnels.Contains(destinationRoom))
+        {
+            return currentView;
+        }
+
+        _state = _state.MoveTo(destinationRoom);
+
+        return _state.CreateArrivalPlayerView();
     }
 }

@@ -10,13 +10,15 @@ public sealed record PlayerView
         IReadOnlyList<HazardWarning> warnings,
         int? currentRoom,
         IReadOnlyList<int> tunnels,
-        int? arrowsRemaining)
+        int? arrowsRemaining,
+        TerminalOutcomeReason? terminalOutcomeReason)
     {
         Prompt = prompt;
         Warnings = warnings;
         CurrentRoom = currentRoom;
         Tunnels = tunnels;
         ArrowsRemaining = arrowsRemaining;
+        TerminalOutcomeReason = terminalOutcomeReason;
     }
 
     public PlayerPrompt Prompt { get; }
@@ -29,6 +31,8 @@ public sealed record PlayerView
 
     public int? ArrowsRemaining { get; }
 
+    public TerminalOutcomeReason? TerminalOutcomeReason { get; }
+
     public static PlayerView StartupInstructionsChoice()
     {
         return new PlayerView(
@@ -36,7 +40,8 @@ public sealed record PlayerView
             NoWarnings,
             currentRoom: null,
             NoTunnels,
-            arrowsRemaining: null);
+            arrowsRemaining: null,
+            terminalOutcomeReason: null);
     }
 
     public static PlayerView StableTurn(
@@ -53,14 +58,51 @@ public sealed record PlayerView
             Array.AsReadOnly(warnings.ToArray()),
             currentRoom,
             Array.AsReadOnly(tunnels.ToArray()),
-            arrowsRemaining);
+            arrowsRemaining,
+            terminalOutcomeReason: null);
+    }
+
+    public static PlayerView ActionChoice()
+    {
+        return new PlayerView(
+            PlayerPrompt.ActionChoice,
+            NoWarnings,
+            currentRoom: null,
+            NoTunnels,
+            arrowsRemaining: null,
+            terminalOutcomeReason: null);
+    }
+
+    public static PlayerView MoveDestinationChoice()
+    {
+        return new PlayerView(
+            PlayerPrompt.MoveDestinationChoice,
+            NoWarnings,
+            currentRoom: null,
+            NoTunnels,
+            arrowsRemaining: null,
+            terminalOutcomeReason: null);
+    }
+
+    public static PlayerView TerminalOutcome(TerminalOutcomeReason reason)
+    {
+        return new PlayerView(
+            PlayerPrompt.TerminalOutcome,
+            NoWarnings,
+            currentRoom: null,
+            NoTunnels,
+            arrowsRemaining: null,
+            reason);
     }
 }
 
 public enum PlayerPrompt
 {
     StartupInstructionsChoice,
-    StableTurn
+    StableTurn,
+    ActionChoice,
+    MoveDestinationChoice,
+    TerminalOutcome
 }
 
 public enum HazardWarning
@@ -68,4 +110,9 @@ public enum HazardWarning
     Wumpus,
     Bats,
     Pit
+}
+
+public enum TerminalOutcomeReason
+{
+    FallenInPit
 }
