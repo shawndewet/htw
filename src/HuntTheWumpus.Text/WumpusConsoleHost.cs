@@ -31,7 +31,7 @@ public static class WumpusConsoleHost
             return;
         }
 
-        if (IsStartupInstructionsChoice(startupChoice, out var showInstructions))
+        if (TryParseYesNoChoice(startupChoice, out var showInstructions))
         {
             var playerView = engine.ChooseStartupInstructions(showInstructions);
             output.Write(messageCatalog.Render(playerView));
@@ -127,13 +127,13 @@ public static class WumpusConsoleHost
         return playerView;
     }
 
-    private static bool IsStartupInstructionsChoice(string input, out bool showInstructions)
+    private static bool TryParseYesNoChoice(string input, out bool isYes)
     {
-        showInstructions = false;
+        isYes = false;
 
         if (input.Equals("Y", StringComparison.OrdinalIgnoreCase))
         {
-            showInstructions = true;
+            isYes = true;
             return true;
         }
 
@@ -172,7 +172,7 @@ public static class WumpusConsoleHost
                 return false;
             }
 
-            if (IsStartupInstructionsChoice(sameSetupInput, out useSameSetup))
+            if (TryParseYesNoChoice(sameSetupInput, out useSameSetup))
             {
                 return true;
             }
