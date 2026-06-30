@@ -27,6 +27,8 @@ dist/
 build/
 coverage/
 .nyc_output/
+bin/
+obj/
 
 # Package manager caches
 .npm/
