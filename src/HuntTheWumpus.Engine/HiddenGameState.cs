@@ -82,19 +82,7 @@ internal sealed record HiddenGameState(
             }
         }
 
-        var wokenState = WakeWumpus(random);
-        if (wokenState.PlayerRoom == wokenState.WumpusRoom)
-        {
-            return wokenState.CreateTerminalArrowResult(TerminalOutcomeReason.WumpusEaten);
-        }
-
-        var spentState = wokenState with { ArrowsRemaining = wokenState.ArrowsRemaining - 1 };
-        if (spentState.ArrowsRemaining == 0)
-        {
-            return spentState.CreateTerminalArrowResult(TerminalOutcomeReason.ArrowExhaustion);
-        }
-
-        return spentState.CreateStableArrowResult();
+        return ResolveMissedArrow(random);
     }
 
     public ArrivalResult ResolveArrival(Random random)
@@ -146,6 +134,23 @@ internal sealed record HiddenGameState(
         }
 
         return this with { WumpusRoom = destinationRoom };
+    }
+
+    private ArrivalResult ResolveMissedArrow(Random random)
+    {
+        var wokenState = WakeWumpus(random);
+        if (wokenState.PlayerRoom == wokenState.WumpusRoom)
+        {
+            return wokenState.CreateTerminalArrowResult(TerminalOutcomeReason.WumpusEaten);
+        }
+
+        var spentState = wokenState with { ArrowsRemaining = wokenState.ArrowsRemaining - 1 };
+        if (spentState.ArrowsRemaining == 0)
+        {
+            return spentState.CreateTerminalArrowResult(TerminalOutcomeReason.ArrowExhaustion);
+        }
+
+        return spentState.CreateStableArrowResult();
     }
 
     private ArrivalResult CreateTerminalArrival(

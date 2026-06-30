@@ -605,10 +605,7 @@ internal sealed class TextSessionTracerTests
         var engine = WumpusRulesEngine.CreateFromInitialPlacement(
             placement,
             new ScriptedRandom(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
-        var input = string.Join(
-            Environment.NewLine,
-            ["N", "S", "1", "12", "S", "1", "12", "S", "1", "12", "S", "1", "12", "S", "1", "12"]) +
-            Environment.NewLine;
+        var input = CreateRepeatedOneRoomShotInput(shotCount: 5, room: 12);
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
 
@@ -643,10 +640,7 @@ internal sealed class TextSessionTracerTests
             PitRooms: [6, 7],
             BatRooms: [4, 9]);
         var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0, 0, 0, 0, 1));
-        var input = string.Join(
-            Environment.NewLine,
-            ["N", "S", "1", "5", "S", "1", "5", "S", "1", "5", "S", "1", "5", "S", "1", "5"]) +
-            Environment.NewLine;
+        var input = CreateRepeatedOneRoomShotInput(shotCount: 5, room: 5);
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
 
@@ -738,6 +732,20 @@ internal sealed class TextSessionTracerTests
     private static string CreateShootRoomPromptTranscript()
     {
         return "ROOM #?" + Environment.NewLine;
+    }
+
+    private static string CreateRepeatedOneRoomShotInput(int shotCount, int room)
+    {
+        var inputLines = new List<string> { "N" };
+
+        for (var shotNumber = 0; shotNumber < shotCount; shotNumber++)
+        {
+            inputLines.Add("S");
+            inputLines.Add("1");
+            inputLines.Add(room.ToString());
+        }
+
+        return string.Join(Environment.NewLine, inputLines) + Environment.NewLine;
     }
 
     private static void AssertEqual<T>(T expected, T actual)
