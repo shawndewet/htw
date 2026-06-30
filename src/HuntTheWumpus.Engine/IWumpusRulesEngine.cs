@@ -6,6 +6,8 @@ public interface IWumpusRulesEngine
 
     PlayerView ChooseStartupInstructions(bool showInstructions);
 
+    PlayerView ChooseSameSetupReplay(bool useSameSetup);
+
     PlayerView MoveTo(int destinationRoom);
 
     PlayerView ShootArrow(IReadOnlyList<int> path);

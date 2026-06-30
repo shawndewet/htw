@@ -3,6 +3,7 @@ namespace HuntTheWumpus.Engine;
 public sealed class WumpusRulesEngine : IWumpusRulesEngine
 {
     private readonly Random _random;
+    private InitialPlacement? _initialPlacement;
     private HiddenGameState _state;
 
     internal WumpusRulesEngine(HiddenGameState state, Random random)
@@ -14,16 +15,26 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
         _random = random;
     }
 
+    private WumpusRulesEngine(InitialPlacement initialPlacement, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(initialPlacement);
+        ArgumentNullException.ThrowIfNull(random);
+
+        _initialPlacement = initialPlacement;
+        _state = HiddenGameState.FromInitialPlacement(initialPlacement);
+        _random = random;
+    }
+
     public static WumpusRulesEngine CreateNew()
     {
-        return new WumpusRulesEngine(HiddenGameState.CreateInitialState(), Random.Shared);
+        return CreateNew(Random.Shared);
     }
 
     public static WumpusRulesEngine CreateNew(Random random)
     {
         ArgumentNullException.ThrowIfNull(random);
 
-        return new WumpusRulesEngine(HiddenGameState.CreateInitialState(random), random);
+        return new WumpusRulesEngine(InitialPlacement.CreateRandom(random), random);
     }
 
     public static WumpusRulesEngine CreateFromInitialPlacement(InitialPlacement placement)
@@ -35,7 +46,7 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
     {
         ArgumentNullException.ThrowIfNull(random);
 
-        return new WumpusRulesEngine(HiddenGameState.FromInitialPlacement(placement), random);
+        return new WumpusRulesEngine(placement, random);
     }
 
     public PlayerView Start()
@@ -46,6 +57,18 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
     public PlayerView ChooseStartupInstructions(bool showInstructions)
     {
         _ = showInstructions;
+
+        return _state.CreateStableTurnPlayerView();
+    }
+
+    public PlayerView ChooseSameSetupReplay(bool useSameSetup)
+    {
+        if (!useSameSetup || _initialPlacement is null)
+        {
+            _initialPlacement = InitialPlacement.CreateRandom(_random);
+        }
+
+        _state = HiddenGameState.FromInitialPlacement(_initialPlacement);
 
         return _state.CreateStableTurnPlayerView();
     }

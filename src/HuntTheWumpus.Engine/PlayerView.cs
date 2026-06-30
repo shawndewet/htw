@@ -73,6 +73,11 @@ public sealed record PlayerView
         return CreatePromptOnly(PlayerPrompt.MoveDestinationChoice);
     }
 
+    public static PlayerView SameSetupChoice()
+    {
+        return CreatePromptOnly(PlayerPrompt.SameSetupChoice);
+    }
+
     public static PlayerView ShootLengthChoice()
     {
         return CreatePromptOnly(PlayerPrompt.ShootLengthChoice);
@@ -123,6 +128,7 @@ public enum PlayerPrompt
     StableTurn,
     ActionChoice,
     MoveDestinationChoice,
+    SameSetupChoice,
     ShootLengthChoice,
     ShootRoomChoice,
     TerminalOutcome

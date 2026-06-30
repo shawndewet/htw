@@ -35,6 +35,8 @@ tests.NonTerminalArrowDeviationRemainsHidden();
 tests.MissedShotWakesWumpusAndSpendsOneArrow();
 tests.FinalMissAfterWumpusWakeEndsWithArrowExhaustion();
 tests.FinalMissWakeCanEndWithWumpusEatenBeforeArrowExhaustion();
+tests.SameSetupReplayRestoresInitialPlacementAndRunStateAfterTerminalOutcome();
+tests.FreshSetupReplayRejectsInvalidAnswersBeforeStartingNewPlacement();
 
 Console.WriteLine("All tests passed.");
 
@@ -48,6 +50,7 @@ internal sealed class TextSessionTracerTests
     private const string SelfShotCause = "You shot yourself!";
     private const string ArrowExhaustionCause = "You ran out of arrows.";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
+    private const string SameSetupPrompt = "SAME SET UP (Y-N)?";
 
     private static readonly IReadOnlyDictionary<int, int[]> CanonicalTunnelsByRoom = new Dictionary<int, int[]>
     {
@@ -396,7 +399,8 @@ internal sealed class TextSessionTracerTests
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I FEEL A DRAFT") +
             CreateMovePromptTranscript() +
             PitLossCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -433,7 +437,8 @@ internal sealed class TextSessionTracerTests
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
             PitLossCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 6", transcript);
     }
@@ -477,7 +482,8 @@ internal sealed class TextSessionTracerTests
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
             CreateMovePromptTranscript() +
             WumpusEatenCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -519,7 +525,8 @@ internal sealed class TextSessionTracerTests
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
             WumpusEatenCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 4", transcript);
     }
@@ -543,7 +550,8 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            WumpusKillCause + Environment.NewLine,
+            WumpusKillCause + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -575,7 +583,8 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            WumpusKillCause + Environment.NewLine,
+            WumpusKillCause + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -597,7 +606,8 @@ internal sealed class TextSessionTracerTests
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            WumpusKillCause + Environment.NewLine,
+            WumpusKillCause + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -621,7 +631,8 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             SelfShotCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -644,7 +655,8 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             SelfShotCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
         AssertDoesNotContain("ARROW PATH", transcript);
         AssertDoesNotContain("ROOM 12", transcript);
@@ -671,7 +683,8 @@ internal sealed class TextSessionTracerTests
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             CreateShootRoomPromptTranscript() +
-            WumpusKillCause + Environment.NewLine,
+            WumpusKillCause + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
     }
 
@@ -753,7 +766,8 @@ internal sealed class TextSessionTracerTests
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             ArrowExhaustionCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
         AssertDoesNotContain("ARROWS: 0", transcript);
     }
@@ -788,10 +802,69 @@ internal sealed class TextSessionTracerTests
             CreateShootLengthPromptTranscript() +
             CreateShootRoomPromptTranscript() +
             WumpusEatenCause + Environment.NewLine +
-            LossTaunt + Environment.NewLine,
+            LossTaunt + Environment.NewLine +
+            CreateSameSetupPromptTranscript(),
             transcript);
         AssertDoesNotContain(ArrowExhaustionCause, transcript);
         AssertDoesNotContain("ARROWS: 0", transcript);
+    }
+
+    public void SameSetupReplayRestoresInitialPlacementAndRunStateAfterTerminalOutcome()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(2));
+        var input = string.Join(Environment.NewLine, ["N", "S", "1", "5", "S", "2", "2", "3", "Y"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], arrowsRemaining: 4) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusKillCause + Environment.NewLine +
+            CreateSameSetupPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS"),
+            transcript);
+    }
+
+    public void FreshSetupReplayRejectsInvalidAnswersBeforeStartingNewPlacement()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 2,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(
+            placement,
+            new ScriptedRandom(
+                1, 100, 100, 100, 0,
+                2, 3, 4, 5, 100,
+                100, 100, 100, 100, 100,
+                100, 100, 100, 100, 100));
+        var input = string.Join(Environment.NewLine, ["N", "S", "1", "2", "", "yes", "n"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusKillCause + Environment.NewLine +
+            CreateSameSetupPromptTranscript() +
+            CreateSameSetupPromptTranscript() +
+            CreateSameSetupPromptTranscript() +
+            CreateStableTurnTranscript(room: 5, tunnels: [1, 4, 6], "I SMELL A WUMPUS", "I FEEL A DRAFT"),
+            transcript);
     }
 
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()
@@ -858,6 +931,11 @@ internal sealed class TextSessionTracerTests
     private static string CreateShootRoomPromptTranscript()
     {
         return "ROOM #?" + Environment.NewLine;
+    }
+
+    private static string CreateSameSetupPromptTranscript()
+    {
+        return SameSetupPrompt + Environment.NewLine;
     }
 
     private static string CreateRepeatedOneRoomShotInput(int shotCount, int room)
@@ -969,6 +1047,11 @@ internal sealed class RecordingRulesEngine(PlayerView playerViewToReturn) : IWum
     public PlayerView ChooseStartupInstructions(bool showInstructions)
     {
         WasInstructionChoiceApplied = true;
+        return playerViewToReturn;
+    }
+
+    public PlayerView ChooseSameSetupReplay(bool useSameSetup)
+    {
         return playerViewToReturn;
     }
 

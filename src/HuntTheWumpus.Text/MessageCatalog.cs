@@ -10,6 +10,7 @@ public sealed class MessageCatalog : IMessageCatalog
     private const string PitWarning = "I FEEL A DRAFT";
     private const string ActionPrompt = "SHOOT OR MOVE (S-M)?";
     private const string MoveDestinationPrompt = "WHERE TO?";
+    private const string SameSetupPrompt = "SAME SET UP (Y-N)?";
     private const string ShootLengthPrompt = "NO. OF ROOMS(1-5)?";
     private const string ShootRoomPrompt = "ROOM #?";
     private const string BatSnatchEvent = "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!";
@@ -36,6 +37,7 @@ public sealed class MessageCatalog : IMessageCatalog
             PlayerPrompt.StableTurn => RenderStableTurn(playerView),
             PlayerPrompt.ActionChoice => ActionPrompt + Environment.NewLine,
             PlayerPrompt.MoveDestinationChoice => MoveDestinationPrompt + Environment.NewLine,
+            PlayerPrompt.SameSetupChoice => SameSetupPrompt + Environment.NewLine,
             PlayerPrompt.ShootLengthChoice => ShootLengthPrompt + Environment.NewLine,
             PlayerPrompt.ShootRoomChoice => ShootRoomPrompt + Environment.NewLine,
             PlayerPrompt.TerminalOutcome => RenderTerminalOutcome(playerView),

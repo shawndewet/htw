@@ -36,11 +36,39 @@ public static class WumpusConsoleHost
             var playerView = engine.ChooseStartupInstructions(showInstructions);
             output.Write(messageCatalog.Render(playerView));
 
-            RunTurnLoop(input, output, engine, messageCatalog, playerView);
+            RunGameLoop(input, output, engine, messageCatalog, playerView);
         }
     }
 
-    private static void RunTurnLoop(
+    private static void RunGameLoop(
+        TextReader input,
+        TextWriter output,
+        IWumpusRulesEngine engine,
+        IMessageCatalog messageCatalog,
+        PlayerView playerView)
+    {
+        while (true)
+        {
+            playerView = RunTurnLoop(input, output, engine, messageCatalog, playerView);
+
+            if (playerView.Prompt != PlayerPrompt.TerminalOutcome)
+            {
+                return;
+            }
+
+            output.Write(messageCatalog.Render(PlayerView.SameSetupChoice()));
+
+            if (!TryReadSameSetupChoice(input, output, messageCatalog, out var useSameSetup))
+            {
+                return;
+            }
+
+            playerView = engine.ChooseSameSetupReplay(useSameSetup);
+            output.Write(messageCatalog.Render(playerView));
+        }
+    }
+
+    private static PlayerView RunTurnLoop(
         TextReader input,
         TextWriter output,
         IWumpusRulesEngine engine,
@@ -53,7 +81,7 @@ public static class WumpusConsoleHost
 
             if (actionInput is null)
             {
-                return;
+                return playerView;
             }
 
             if (IsMoveAction(actionInput))
@@ -67,7 +95,7 @@ public static class WumpusConsoleHost
                     playerView,
                     out var destinationRoom))
                 {
-                    return;
+                    return playerView;
                 }
 
                 playerView = engine.MoveTo(destinationRoom);
@@ -85,7 +113,7 @@ public static class WumpusConsoleHost
                     messageCatalog,
                     out var path))
                 {
-                    return;
+                    return playerView;
                 }
 
                 playerView = engine.ShootArrow(path);
@@ -95,6 +123,8 @@ public static class WumpusConsoleHost
 
             output.Write(messageCatalog.Render(PlayerView.ActionChoice()));
         }
+
+        return playerView;
     }
 
     private static bool IsStartupInstructionsChoice(string input, out bool showInstructions)
@@ -123,6 +153,32 @@ public static class WumpusConsoleHost
     private static bool IsShootAction(string input)
     {
         return input.Equals("S", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryReadSameSetupChoice(
+        TextReader input,
+        TextWriter output,
+        IMessageCatalog messageCatalog,
+        out bool useSameSetup)
+    {
+        useSameSetup = false;
+
+        while (true)
+        {
+            var sameSetupInput = input.ReadLine();
+
+            if (sameSetupInput is null)
+            {
+                return false;
+            }
+
+            if (IsStartupInstructionsChoice(sameSetupInput, out useSameSetup))
+            {
+                return true;
+            }
+
+            output.Write(messageCatalog.Render(PlayerView.SameSetupChoice()));
+        }
     }
 
     private static bool TryReadMoveDestination(
