@@ -7,26 +7,61 @@ internal sealed record HiddenGameState(
     IReadOnlyList<int> BatRooms,
     int ArrowsRemaining)
 {
-    private const int StartingPlayerRoom = 1;
-    private const int StartingWumpusRoom = 2;
-    private const int StartingFirstPitRoom = 3;
-    private const int StartingSecondPitRoom = 4;
-    private const int StartingFirstBatRoom = 5;
-    private const int StartingSecondBatRoom = 6;
     private const int StartingArrowCount = 5;
 
     public static HiddenGameState CreateInitialState()
     {
-        return new HiddenGameState(
-            PlayerRoom: StartingPlayerRoom,
-            WumpusRoom: StartingWumpusRoom,
-            PitRooms: [StartingFirstPitRoom, StartingSecondPitRoom],
-            BatRooms: [StartingFirstBatRoom, StartingSecondBatRoom],
-            ArrowsRemaining: StartingArrowCount);
+        return FromInitialPlacement(InitialPlacement.CreateRandom(Random.Shared));
     }
 
-    public PlayerView CreatePlayerView()
+    public static HiddenGameState FromInitialPlacement(InitialPlacement placement)
     {
-        return new PlayerView(PlayerPrompt.StartupInstructionsChoice);
+        ArgumentNullException.ThrowIfNull(placement);
+
+        return new HiddenGameState(
+            placement.PlayerRoom,
+            placement.WumpusRoom,
+            placement.PitRooms,
+            placement.BatRooms,
+            StartingArrowCount);
+    }
+
+    public PlayerView CreateStartupPlayerView()
+    {
+        return PlayerView.StartupInstructionsChoice();
+    }
+
+    public PlayerView CreateStableTurnPlayerView()
+    {
+        var tunnels = OriginalCave.TunnelsFrom(PlayerRoom);
+        var warnings = CreateWarnings(tunnels);
+
+        return PlayerView.StableTurn(
+            warnings,
+            PlayerRoom,
+            tunnels,
+            ArrowsRemaining);
+    }
+
+    private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)
+    {
+        var warnings = new List<HazardWarning>();
+
+        if (tunnels.Contains(WumpusRoom))
+        {
+            warnings.Add(HazardWarning.Wumpus);
+        }
+
+        if (BatRooms.Any(tunnels.Contains))
+        {
+            warnings.Add(HazardWarning.Bats);
+        }
+
+        if (PitRooms.Any(tunnels.Contains))
+        {
+            warnings.Add(HazardWarning.Pit);
+        }
+
+        return warnings;
     }
 }

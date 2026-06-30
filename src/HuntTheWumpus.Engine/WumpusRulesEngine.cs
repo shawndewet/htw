@@ -14,8 +14,18 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
         return new WumpusRulesEngine(HiddenGameState.CreateInitialState());
     }
 
+    public static WumpusRulesEngine CreateFromInitialPlacement(InitialPlacement placement)
+    {
+        return new WumpusRulesEngine(HiddenGameState.FromInitialPlacement(placement));
+    }
+
     public PlayerView Start()
     {
-        return _state.CreatePlayerView();
+        return _state.CreateStartupPlayerView();
+    }
+
+    public PlayerView ChooseStartupInstructions(bool showInstructions)
+    {
+        return _state.CreateStableTurnPlayerView();
     }
 }

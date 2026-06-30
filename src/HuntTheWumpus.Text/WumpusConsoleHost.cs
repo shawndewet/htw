@@ -20,7 +20,37 @@ public static class WumpusConsoleHost
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(messageCatalog);
 
-        var playerView = engine.Start();
-        output.Write(messageCatalog.RenderPrompt(playerView.Prompt));
+        var startupView = engine.Start();
+        output.Write(messageCatalog.Render(startupView));
+
+        var startupChoice = input.ReadLine();
+
+        if (startupChoice is null)
+        {
+            return;
+        }
+
+        if (IsStartupInstructionsChoice(startupChoice, out var showInstructions))
+        {
+            output.Write(messageCatalog.Render(engine.ChooseStartupInstructions(showInstructions)));
+        }
+    }
+
+    private static bool IsStartupInstructionsChoice(string input, out bool showInstructions)
+    {
+        showInstructions = false;
+
+        if (input.Equals("Y", StringComparison.OrdinalIgnoreCase))
+        {
+            showInstructions = true;
+            return true;
+        }
+
+        if (input.Equals("N", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return false;
     }
 }

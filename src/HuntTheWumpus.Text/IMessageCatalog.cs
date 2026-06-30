@@ -4,5 +4,5 @@ namespace HuntTheWumpus.Text;
 
 public interface IMessageCatalog
 {
-    string RenderPrompt(PlayerPrompt prompt);
+    string Render(PlayerView playerView);
 }
