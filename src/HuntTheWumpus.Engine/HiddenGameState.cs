@@ -61,20 +61,16 @@ internal sealed record HiddenGameState(
             if (currentState.PlayerRoom == currentState.WumpusRoom)
             {
                 currentState = currentState.WakeWumpus(random);
+            }
 
-                if (currentState.PlayerRoom == currentState.WumpusRoom)
-                {
-                    return new ArrivalResult(
-                        currentState,
-                        PlayerView.TerminalOutcome(TerminalOutcomeReason.WumpusEaten, turnEvents));
-                }
+            if (currentState.PlayerRoom == currentState.WumpusRoom)
+            {
+                return currentState.CreateTerminalArrival(TerminalOutcomeReason.WumpusEaten, turnEvents);
             }
 
             if (currentState.PitRooms.Contains(currentState.PlayerRoom))
             {
-                return new ArrivalResult(
-                    currentState,
-                    PlayerView.TerminalOutcome(TerminalOutcomeReason.FallenInPit, turnEvents));
+                return currentState.CreateTerminalArrival(TerminalOutcomeReason.FallenInPit, turnEvents);
             }
 
             if (currentState.BatRooms.Contains(currentState.PlayerRoom))
@@ -92,8 +88,25 @@ internal sealed record HiddenGameState(
 
     private HiddenGameState WakeWumpus(Random random)
     {
-        var destinations = new[] { WumpusRoom }.Concat(OriginalCave.TunnelsFrom(WumpusRoom)).ToArray();
-        return this with { WumpusRoom = destinations[random.Next(0, destinations.Length)] };
+        var tunnels = OriginalCave.TunnelsFrom(WumpusRoom);
+        var destinationIndex = random.Next(0, tunnels.Count + 1);
+
+        var destinationRoom = WumpusRoom;
+        if (destinationIndex > 0)
+        {
+            destinationRoom = tunnels[destinationIndex - 1];
+        }
+
+        return this with { WumpusRoom = destinationRoom };
+    }
+
+    private ArrivalResult CreateTerminalArrival(
+        TerminalOutcomeReason reason,
+        IEnumerable<TurnEvent> turnEvents)
+    {
+        return new ArrivalResult(
+            this,
+            PlayerView.TerminalOutcome(reason, turnEvents));
     }
 
     private IReadOnlyList<HazardWarning> CreateWarnings(IReadOnlyList<int> tunnels)

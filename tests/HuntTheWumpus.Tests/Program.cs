@@ -16,9 +16,9 @@ tests.MovingIntoPitEndsWithPitLoss();
 tests.MovingIntoBatRoomDropsPlayerInStableRoom();
 tests.BatTransportIntoPitEndsWithPitLoss();
 tests.BatTransportCanLoopThroughBatRoomsUntilStable();
-tests.MovingIntoWumpusRoomCanWakeItAndLose();
-tests.MovingIntoWumpusRoomCanWakeItAndSurvive();
-tests.BatTransportIntoWumpusRoomCanWakeItAndLose();
+tests.MovingIntoWumpusRoomLosesWhenWumpusStaysPut();
+tests.MovingIntoWumpusRoomSurvivesWhenWumpusMovesAway();
+tests.BatTransportIntoWumpusRoomLosesWhenWumpusStaysPut();
 
 Console.WriteLine("All tests passed.");
 
@@ -26,6 +26,9 @@ internal sealed class TextSessionTracerTests
 {
     private const string StartupInstructionsPrompt = "INSTRUCTIONS (Y-N)?";
     private const string BatSnatchEvent = "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!";
+    private const string PitLossCause = "YYYIIIIEEEE . . . FELL IN PIT";
+    private const string WumpusEatenCause = "IT EATS YOU WHOLE!";
+    private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     private static readonly IReadOnlyDictionary<int, int[]> CanonicalTunnelsByRoom = new Dictionary<int, int[]>
     {
@@ -253,8 +256,8 @@ internal sealed class TextSessionTracerTests
             StartupInstructionsPrompt +
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I FEEL A DRAFT") +
             CreateMovePromptTranscript() +
-            "YYYIIIIEEEE . . . FELL IN PIT" + Environment.NewLine +
-            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            PitLossCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
             transcript);
     }
 
@@ -262,7 +265,7 @@ internal sealed class TextSessionTracerTests
     {
         var engine = WumpusRulesEngine.CreateFromInitialPlacement(
             CreatePlacementWithAdjacentBatRoom(),
-            new FixedRoomRandom(4));
+            new ScriptedRandom(4));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -280,7 +283,7 @@ internal sealed class TextSessionTracerTests
     {
         var engine = WumpusRulesEngine.CreateFromInitialPlacement(
             CreatePlacementWithAdjacentBatRoom(),
-            new FixedRoomRandom(6));
+            new ScriptedRandom(6));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -290,8 +293,8 @@ internal sealed class TextSessionTracerTests
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
-            "YYYIIIIEEEE . . . FELL IN PIT" + Environment.NewLine +
-            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            PitLossCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
             transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 6", transcript);
     }
@@ -300,7 +303,7 @@ internal sealed class TextSessionTracerTests
     {
         var engine = WumpusRulesEngine.CreateFromInitialPlacement(
             CreatePlacementWithAdjacentBatRoom(),
-            new FixedRoomRandom(2, 9, 4));
+            new ScriptedRandom(2, 9, 4));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -318,14 +321,14 @@ internal sealed class TextSessionTracerTests
         AssertDoesNotContain("YOU ARE IN ROOM 9", transcript);
     }
 
-    public void MovingIntoWumpusRoomCanWakeItAndLose()
+    public void MovingIntoWumpusRoomLosesWhenWumpusStaysPut()
     {
         var placement = new InitialPlacement(
             PlayerRoom: 1,
             WumpusRoom: 2,
             PitRooms: [6, 7],
             BatRooms: [4, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(0));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -334,19 +337,19 @@ internal sealed class TextSessionTracerTests
             StartupInstructionsPrompt +
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "I SMELL A WUMPUS") +
             CreateMovePromptTranscript() +
-            "IT EATS YOU WHOLE!" + Environment.NewLine +
-            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            WumpusEatenCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
             transcript);
     }
 
-    public void MovingIntoWumpusRoomCanWakeItAndSurvive()
+    public void MovingIntoWumpusRoomSurvivesWhenWumpusMovesAway()
     {
         var placement = new InitialPlacement(
             PlayerRoom: 1,
             WumpusRoom: 2,
             PitRooms: [6, 7],
             BatRooms: [4, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(1));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(1));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -359,14 +362,14 @@ internal sealed class TextSessionTracerTests
             transcript);
     }
 
-    public void BatTransportIntoWumpusRoomCanWakeItAndLose()
+    public void BatTransportIntoWumpusRoomLosesWhenWumpusStaysPut()
     {
         var placement = new InitialPlacement(
             PlayerRoom: 1,
             WumpusRoom: 4,
             PitRooms: [6, 7],
             BatRooms: [2, 9]);
-        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new FixedRoomRandom(4, 0));
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(4, 0));
         var input = string.Join(Environment.NewLine, ["N", "M", "2"]) + Environment.NewLine;
 
         var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
@@ -376,8 +379,8 @@ internal sealed class TextSessionTracerTests
             CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
             CreateMovePromptTranscript() +
             BatSnatchEvent + Environment.NewLine +
-            "IT EATS YOU WHOLE!" + Environment.NewLine +
-            "HA HA HA - YOU LOSE!" + Environment.NewLine,
+            WumpusEatenCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
             transcript);
         AssertDoesNotContain("YOU ARE IN ROOM 4", transcript);
     }
@@ -538,25 +541,25 @@ internal sealed class RecordingMessageCatalog(string renderedPromptToReturn) : I
     }
 }
 
-internal sealed class FixedRoomRandom(params int[] rooms) : Random
+internal sealed class ScriptedRandom(params int[] values) : Random
 {
-    private readonly Queue<int> _rooms = new(rooms);
+    private readonly Queue<int> _values = new(values);
 
     public override int Next(int minValue, int maxValue)
     {
-        if (_rooms.Count == 0)
+        if (_values.Count == 0)
         {
-            throw new InvalidOperationException("No scripted random rooms remain.");
+            throw new InvalidOperationException("No scripted random values remain.");
         }
 
-        var room = _rooms.Dequeue();
+        var value = _values.Dequeue();
 
-        if (room < minValue || room >= maxValue)
+        if (value < minValue || value >= maxValue)
         {
             throw new InvalidOperationException(
-                $"Scripted room {room} is outside expected range [{minValue}, {maxValue}).");
+                $"Scripted random value {value} is outside expected range [{minValue}, {maxValue}).");
         }
 
-        return room;
+        return value;
     }
 }
