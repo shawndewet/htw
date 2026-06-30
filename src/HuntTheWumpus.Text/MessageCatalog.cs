@@ -4,6 +4,8 @@ namespace HuntTheWumpus.Text;
 
 public sealed class MessageCatalog : IMessageCatalog
 {
+    private const string StartupInstructionsChoicePrompt = "INSTRUCTIONS (Y-N)?";
+
     public static MessageCatalog Default { get; } = new();
 
     private MessageCatalog()
@@ -14,7 +16,7 @@ public sealed class MessageCatalog : IMessageCatalog
     {
         return prompt switch
         {
-            PlayerPrompt.StartupInstructionsChoice => "INSTRUCTIONS (Y-N)?",
+            PlayerPrompt.StartupInstructionsChoice => StartupInstructionsChoicePrompt,
             _ => throw new ArgumentOutOfRangeException(nameof(prompt), prompt, "Unsupported player prompt.")
         };
     }

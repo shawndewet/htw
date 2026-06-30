@@ -7,14 +7,25 @@ Console.WriteLine("All tests passed.");
 
 internal sealed class TextSessionTracerTests
 {
+    private const string StartupInstructionsPrompt = "INSTRUCTIONS (Y-N)?";
+
+    private static readonly string[] HiddenStateLabels =
+    [
+        "WUMPUS ROOM",
+        "PIT ROOM",
+        "BAT ROOM"
+    ];
+
     public void StartupPromptIsObservableThroughScriptedSession()
     {
         var transcript = ScriptedTextSession.Run("");
 
-        AssertContains("INSTRUCTIONS (Y-N)?", transcript);
-        AssertDoesNotContain("WUMPUS ROOM", transcript);
-        AssertDoesNotContain("PIT ROOM", transcript);
-        AssertDoesNotContain("BAT ROOM", transcript);
+        AssertContains(StartupInstructionsPrompt, transcript);
+
+        foreach (var hiddenStateLabel in HiddenStateLabels)
+        {
+            AssertDoesNotContain(hiddenStateLabel, transcript);
+        }
     }
 
     private static void AssertContains(string expected, string actual)

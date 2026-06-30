@@ -13,14 +13,14 @@ public static class WumpusConsoleHost
         TextReader input,
         TextWriter output,
         IWumpusRulesEngine engine,
-        IMessageCatalog messages)
+        IMessageCatalog messageCatalog)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(engine);
-        ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(messageCatalog);
 
-        var initialView = engine.Start();
-        output.Write(messages.RenderPrompt(initialView.Prompt));
+        var playerView = engine.Start();
+        output.Write(messageCatalog.RenderPrompt(playerView.Prompt));
     }
 }

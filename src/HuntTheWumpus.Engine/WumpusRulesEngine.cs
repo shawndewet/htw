@@ -11,7 +11,7 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
 
     public static WumpusRulesEngine CreateNew()
     {
-        return new WumpusRulesEngine(HiddenGameState.CreateBootstrapState());
+        return new WumpusRulesEngine(HiddenGameState.CreateInitialState());
     }
 
     public PlayerView Start()
