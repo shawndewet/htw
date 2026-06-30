@@ -2,6 +2,9 @@ namespace HuntTheWumpus.Engine;
 
 public sealed record PlayerView
 {
+    private static readonly IReadOnlyList<HazardWarning> NoWarnings = Array.AsReadOnly(Array.Empty<HazardWarning>());
+    private static readonly IReadOnlyList<int> NoTunnels = Array.AsReadOnly(Array.Empty<int>());
+
     private PlayerView(
         PlayerPrompt prompt,
         IReadOnlyList<HazardWarning> warnings,
@@ -30,9 +33,9 @@ public sealed record PlayerView
     {
         return new PlayerView(
             PlayerPrompt.StartupInstructionsChoice,
-            Array.Empty<HazardWarning>(),
+            NoWarnings,
             currentRoom: null,
-            Array.Empty<int>(),
+            NoTunnels,
             arrowsRemaining: null);
     }
 
@@ -47,9 +50,9 @@ public sealed record PlayerView
 
         return new PlayerView(
             PlayerPrompt.StableTurn,
-            warnings.ToArray(),
+            Array.AsReadOnly(warnings.ToArray()),
             currentRoom,
-            tunnels.ToArray(),
+            Array.AsReadOnly(tunnels.ToArray()),
             arrowsRemaining);
     }
 }

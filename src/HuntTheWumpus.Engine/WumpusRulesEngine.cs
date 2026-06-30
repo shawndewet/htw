@@ -26,6 +26,8 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
 
     public PlayerView ChooseStartupInstructions(bool showInstructions)
     {
+        _ = showInstructions;
+
         return _state.CreateStableTurnPlayerView();
     }
 }
