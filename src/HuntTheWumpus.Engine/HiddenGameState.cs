@@ -49,6 +49,43 @@ internal sealed record HiddenGameState(
         return this with { PlayerRoom = destinationRoom };
     }
 
+    public ArrivalResult ShootArrow(IReadOnlyList<int> path, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(random);
+
+        if (path.Count is < 1 or > 5 || path.Any(room => !OriginalCave.ContainsRoom(room)))
+        {
+            return new ArrivalResult(this, CreateStableTurnPlayerView());
+        }
+
+        var arrowRoom = PlayerRoom;
+
+        foreach (var requestedRoom in path)
+        {
+            var tunnels = OriginalCave.TunnelsFrom(arrowRoom);
+            arrowRoom = tunnels.Contains(requestedRoom)
+                ? requestedRoom
+                : tunnels[random.Next(0, tunnels.Count)];
+
+            if (arrowRoom == WumpusRoom)
+            {
+                return new ArrivalResult(
+                    this,
+                    PlayerView.TerminalOutcome(TerminalOutcomeReason.KilledWumpus));
+            }
+
+            if (arrowRoom == PlayerRoom)
+            {
+                return new ArrivalResult(
+                    this,
+                    PlayerView.TerminalOutcome(TerminalOutcomeReason.SelfShot));
+            }
+        }
+
+        return new ArrivalResult(this, CreateStableTurnPlayerView());
+    }
+
     public ArrivalResult ResolveArrival(Random random)
     {
         ArgumentNullException.ThrowIfNull(random);

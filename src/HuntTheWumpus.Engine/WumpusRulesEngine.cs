@@ -55,4 +55,12 @@ public sealed class WumpusRulesEngine : IWumpusRulesEngine
 
         return arrivalResult.PlayerView;
     }
+
+    public PlayerView ShootArrow(IReadOnlyList<int> path)
+    {
+        var shotResult = _state.ShootArrow(path, _random);
+        _state = shotResult.State;
+
+        return shotResult.PlayerView;
+    }
 }

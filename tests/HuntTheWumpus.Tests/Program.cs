@@ -19,6 +19,12 @@ tests.BatTransportCanLoopThroughBatRoomsUntilStable();
 tests.MovingIntoWumpusRoomLosesWhenWumpusStaysPut();
 tests.MovingIntoWumpusRoomSurvivesWhenWumpusMovesAway();
 tests.BatTransportIntoWumpusRoomLosesWhenWumpusStaysPut();
+tests.ShootingArrowThroughWumpusRoomWinsImmediately();
+tests.ShotPromptRejectsInvalidLengthAndRoomInputsBeforeFiring();
+tests.ArrowCanHitPlayerOnlyAfterLaunch();
+tests.InvalidArrowSegmentCanRandomlyBacktrackIntoPlayer();
+tests.LowercaseShootAndRepeatedRoomsAreAccepted();
+tests.NonTerminalArrowDeviationRemainsHidden();
 
 Console.WriteLine("All tests passed.");
 
@@ -28,6 +34,8 @@ internal sealed class TextSessionTracerTests
     private const string BatSnatchEvent = "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!";
     private const string PitLossCause = "YYYIIIIEEEE . . . FELL IN PIT";
     private const string WumpusEatenCause = "IT EATS YOU WHOLE!";
+    private const string WumpusKillCause = "AHA! YOU GOT THE WUMPUS!";
+    private const string SelfShotCause = "You shot yourself!";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     private static readonly IReadOnlyDictionary<int, int[]> CanonicalTunnelsByRoom = new Dictionary<int, int[]>
@@ -385,6 +393,156 @@ internal sealed class TextSessionTracerTests
         AssertDoesNotContain("YOU ARE IN ROOM 4", transcript);
     }
 
+    public void ShootingArrowThroughWumpusRoomWinsImmediately()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 12,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom());
+        var input = string.Join(Environment.NewLine, ["N", "S", "3", "2", "3", "12"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusKillCause + Environment.NewLine,
+            transcript);
+    }
+
+    public void ShotPromptRejectsInvalidLengthAndRoomInputsBeforeFiring()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 12,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(
+            Environment.NewLine,
+            ["N", "S", "", "0", "6", "2.0", "3", "", "21", "room 2", "2", "3", "12"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootLengthPromptTranscript() +
+            CreateShootLengthPromptTranscript() +
+            CreateShootLengthPromptTranscript() +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusKillCause + Environment.NewLine,
+            transcript);
+    }
+
+    public void ArrowCanHitPlayerOnlyAfterLaunch()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 3,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0));
+        var input = string.Join(Environment.NewLine, ["N", "S", "2", "1", "3"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusKillCause + Environment.NewLine,
+            transcript);
+    }
+
+    public void InvalidArrowSegmentCanRandomlyBacktrackIntoPlayer()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0));
+        var input = string.Join(Environment.NewLine, ["N", "S", "2", "2", "12"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            SelfShotCause + Environment.NewLine +
+            LossTaunt + Environment.NewLine,
+            transcript);
+        AssertDoesNotContain("ARROW PATH", transcript);
+        AssertDoesNotContain("ROOM 12", transcript);
+    }
+
+    public void LowercaseShootAndRepeatedRoomsAreAccepted()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 4,
+            PitRooms: [6, 7],
+            BatRooms: [8, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement);
+        var input = string.Join(Environment.NewLine, ["N", "s", "5", "2", "3", "2", "3", "4"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8], "BATS NEARBY") +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            WumpusKillCause + Environment.NewLine,
+            transcript);
+    }
+
+    public void NonTerminalArrowDeviationRemainsHidden()
+    {
+        var placement = new InitialPlacement(
+            PlayerRoom: 1,
+            WumpusRoom: 20,
+            PitRooms: [6, 7],
+            BatRooms: [4, 9]);
+        var engine = WumpusRulesEngine.CreateFromInitialPlacement(placement, new ScriptedRandom(0));
+        var input = string.Join(Environment.NewLine, ["N", "S", "1", "12"]) + Environment.NewLine;
+
+        var transcript = ScriptedTextSession.Run(input, engine, MessageCatalog.Default);
+
+        AssertEqual(
+            StartupInstructionsPrompt +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]) +
+            CreateShootLengthPromptTranscript() +
+            CreateShootRoomPromptTranscript() +
+            CreateStableTurnTranscript(room: 1, tunnels: [2, 5, 8]),
+            transcript);
+        AssertDoesNotContain("ARROW PATH", transcript);
+        AssertDoesNotContain("ROOM 12", transcript);
+    }
+
     private static InitialPlacement CreatePlacementWithHazardsAdjacentToPlayer()
     {
         return new InitialPlacement(
@@ -430,6 +588,16 @@ internal sealed class TextSessionTracerTests
     private static string CreateMovePromptTranscript()
     {
         return "WHERE TO?" + Environment.NewLine;
+    }
+
+    private static string CreateShootLengthPromptTranscript()
+    {
+        return "NO. OF ROOMS(1-5)?" + Environment.NewLine;
+    }
+
+    private static string CreateShootRoomPromptTranscript()
+    {
+        return "ROOM #?" + Environment.NewLine;
     }
 
     private static void AssertEqual<T>(T expected, T actual)
@@ -525,6 +693,11 @@ internal sealed class RecordingRulesEngine(PlayerView playerViewToReturn) : IWum
     }
 
     public PlayerView MoveTo(int destinationRoom)
+    {
+        return playerViewToReturn;
+    }
+
+    public PlayerView ShootArrow(IReadOnlyList<int> path)
     {
         return playerViewToReturn;
     }

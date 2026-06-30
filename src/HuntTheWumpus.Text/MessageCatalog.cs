@@ -10,9 +10,13 @@ public sealed class MessageCatalog : IMessageCatalog
     private const string PitWarning = "I FEEL A DRAFT";
     private const string ActionPrompt = "SHOOT OR MOVE (S-M)?";
     private const string MoveDestinationPrompt = "WHERE TO?";
+    private const string ShootLengthPrompt = "NO. OF ROOMS(1-5)?";
+    private const string ShootRoomPrompt = "ROOM #?";
     private const string BatSnatchEvent = "ZAP -- SUPER BAT SNATCH! ELSEWHEREVILLE FOR YOU!";
     private const string PitLossCause = "YYYIIIIEEEE . . . FELL IN PIT";
     private const string WumpusEatenCause = "IT EATS YOU WHOLE!";
+    private const string WumpusKillCause = "AHA! YOU GOT THE WUMPUS!";
+    private const string SelfShotCause = "You shot yourself!";
     private const string LossTaunt = "HA HA HA - YOU LOSE!";
 
     public static MessageCatalog Default { get; } = new();
@@ -31,6 +35,8 @@ public sealed class MessageCatalog : IMessageCatalog
             PlayerPrompt.StableTurn => RenderStableTurn(playerView),
             PlayerPrompt.ActionChoice => ActionPrompt + Environment.NewLine,
             PlayerPrompt.MoveDestinationChoice => MoveDestinationPrompt + Environment.NewLine,
+            PlayerPrompt.ShootLengthChoice => ShootLengthPrompt + Environment.NewLine,
+            PlayerPrompt.ShootRoomChoice => ShootRoomPrompt + Environment.NewLine,
             PlayerPrompt.TerminalOutcome => RenderTerminalOutcome(playerView),
             _ => throw new ArgumentOutOfRangeException(nameof(playerView), playerView.Prompt, "Unsupported player prompt.")
         };
@@ -72,6 +78,8 @@ public sealed class MessageCatalog : IMessageCatalog
         {
             TerminalOutcomeReason.FallenInPit => new[] { PitLossCause, LossTaunt },
             TerminalOutcomeReason.WumpusEaten => new[] { WumpusEatenCause, LossTaunt },
+            TerminalOutcomeReason.KilledWumpus => new[] { WumpusKillCause },
+            TerminalOutcomeReason.SelfShot => new[] { SelfShotCause, LossTaunt },
             _ => throw new ArgumentOutOfRangeException(
                 nameof(playerView),
                 playerView.TerminalOutcomeReason,

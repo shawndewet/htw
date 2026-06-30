@@ -94,6 +94,30 @@ public sealed record PlayerView
             terminalOutcomeReason: null);
     }
 
+    public static PlayerView ShootLengthChoice()
+    {
+        return new PlayerView(
+            PlayerPrompt.ShootLengthChoice,
+            NoTurnEvents,
+            NoWarnings,
+            currentRoom: null,
+            NoTunnels,
+            arrowsRemaining: null,
+            terminalOutcomeReason: null);
+    }
+
+    public static PlayerView ShootRoomChoice()
+    {
+        return new PlayerView(
+            PlayerPrompt.ShootRoomChoice,
+            NoTurnEvents,
+            NoWarnings,
+            currentRoom: null,
+            NoTunnels,
+            arrowsRemaining: null,
+            terminalOutcomeReason: null);
+    }
+
     public static PlayerView TerminalOutcome(
         TerminalOutcomeReason reason,
         IEnumerable<TurnEvent>? turnEvents = null)
@@ -122,6 +146,8 @@ public enum PlayerPrompt
     StableTurn,
     ActionChoice,
     MoveDestinationChoice,
+    ShootLengthChoice,
+    ShootRoomChoice,
     TerminalOutcome
 }
 
@@ -140,5 +166,7 @@ public enum TurnEvent
 public enum TerminalOutcomeReason
 {
     FallenInPit,
-    WumpusEaten
+    WumpusEaten,
+    KilledWumpus,
+    SelfShot
 }

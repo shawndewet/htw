@@ -56,26 +56,44 @@ public static class WumpusConsoleHost
                 return;
             }
 
-            if (!IsMoveAction(actionInput))
+            if (IsMoveAction(actionInput))
             {
-                output.Write(messageCatalog.Render(PlayerView.ActionChoice()));
+                output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
+
+                if (!TryReadMoveDestination(
+                    input,
+                    output,
+                    messageCatalog,
+                    playerView,
+                    out var destinationRoom))
+                {
+                    return;
+                }
+
+                playerView = engine.MoveTo(destinationRoom);
+                output.Write(messageCatalog.Render(playerView));
                 continue;
             }
 
-            output.Write(messageCatalog.Render(PlayerView.MoveDestinationChoice()));
-
-            if (!TryReadMoveDestination(
-                input,
-                output,
-                messageCatalog,
-                playerView,
-                out var destinationRoom))
+            if (IsShootAction(actionInput))
             {
-                return;
+                output.Write(messageCatalog.Render(PlayerView.ShootLengthChoice()));
+
+                if (!TryReadShotPath(
+                    input,
+                    output,
+                    messageCatalog,
+                    out var path))
+                {
+                    return;
+                }
+
+                playerView = engine.ShootArrow(path);
+                output.Write(messageCatalog.Render(playerView));
+                continue;
             }
 
-            playerView = engine.MoveTo(destinationRoom);
-            output.Write(messageCatalog.Render(playerView));
+            output.Write(messageCatalog.Render(PlayerView.ActionChoice()));
         }
     }
 
@@ -100,6 +118,11 @@ public static class WumpusConsoleHost
     private static bool IsMoveAction(string input)
     {
         return input.Equals("M", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsShootAction(string input)
+    {
+        return input.Equals("S", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryReadMoveDestination(
@@ -133,13 +156,87 @@ public static class WumpusConsoleHost
     {
         destinationRoom = 0;
 
-        if (input.Length == 0 ||
-            input.Any(character => !char.IsAsciiDigit(character)) ||
-            !int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out destinationRoom))
+        return TryParseRoomNumber(input, out destinationRoom) &&
+            playerView.Tunnels.Contains(destinationRoom);
+    }
+
+    private static bool TryReadShotPath(
+        TextReader input,
+        TextWriter output,
+        IMessageCatalog messageCatalog,
+        out IReadOnlyList<int> path)
+    {
+        path = Array.Empty<int>();
+
+        if (!TryReadShotLength(input, output, messageCatalog, out var length))
         {
             return false;
         }
 
-        return playerView.Tunnels.Contains(destinationRoom);
+        var rooms = new List<int>();
+        while (rooms.Count < length)
+        {
+            output.Write(messageCatalog.Render(PlayerView.ShootRoomChoice()));
+
+            var roomInput = input.ReadLine();
+
+            if (roomInput is null)
+            {
+                return false;
+            }
+
+            if (TryParseRoomNumber(roomInput, out var room))
+            {
+                rooms.Add(room);
+            }
+        }
+
+        path = rooms;
+        return true;
+    }
+
+    private static bool TryReadShotLength(
+        TextReader input,
+        TextWriter output,
+        IMessageCatalog messageCatalog,
+        out int length)
+    {
+        length = 0;
+
+        while (true)
+        {
+            var lengthInput = input.ReadLine();
+
+            if (lengthInput is null)
+            {
+                return false;
+            }
+
+            if (TryParseShotLength(lengthInput, out length))
+            {
+                return true;
+            }
+
+            output.Write(messageCatalog.Render(PlayerView.ShootLengthChoice()));
+        }
+    }
+
+    private static bool TryParseShotLength(string input, out int length)
+    {
+        return TryParsePlainInteger(input, out length) && length is >= 1 and <= 5;
+    }
+
+    private static bool TryParseRoomNumber(string input, out int room)
+    {
+        return TryParsePlainInteger(input, out room) && OriginalCave.ContainsRoom(room);
+    }
+
+    private static bool TryParsePlainInteger(string input, out int value)
+    {
+        value = 0;
+
+        return input.Length > 0 &&
+            input.All(char.IsAsciiDigit) &&
+            int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out value);
     }
 }

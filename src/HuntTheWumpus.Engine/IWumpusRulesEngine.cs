@@ -7,4 +7,6 @@ public interface IWumpusRulesEngine
     PlayerView ChooseStartupInstructions(bool showInstructions);
 
     PlayerView MoveTo(int destinationRoom);
+
+    PlayerView ShootArrow(IReadOnlyList<int> path);
 }
